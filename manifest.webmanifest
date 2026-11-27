@@ -1,0 +1,12 @@
+{
+  "name": "GhostTab",
+  "short_name": "GhostTab",
+  "description": "ذهن شلوغت، یک جای مرتب",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0e1017",
+  "theme_color": "#11131b",
+  "lang": "fa",
+  "dir": "rtl",
+  "icons": [{"src":"./icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}
