@@ -1,34 +1,64 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#111827"><title>GhostTab</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0d17">
+<meta name="description" content="GhostTab، فضای شخصی برای ذخیره و مرتب‌کردن لینک‌های موردعلاقه‌ات.">
+<title>GhostTab | فضای لینک‌های تو</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
 <style>
-:root{font-family:Tahoma,Arial,sans-serif;color:#eef2ff;background:#0b1020}*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top right,#24204a,#0b1020 48%);min-height:100vh}
-header{max-width:920px;margin:auto;padding:28px 18px 12px;display:flex;align-items:center;justify-content:space-between}h1{margin:0;font-size:28px}header p{color:#a5b4fc;margin:8px 0 0;font-size:13px}
-main{max-width:920px;margin:auto;padding:12px 18px 50px}.panel{background:#151c31;border:1px solid #303a59;border-radius:18px;padding:18px;margin:14px 0;box-shadow:0 12px 35px #0003}
-input,select,textarea{width:100%;background:#0d1427;color:#fff;border:1px solid #3a4668;border-radius:11px;padding:13px;font:inherit;margin:6px 0}
-button{background:#8b5cf6;color:white;border:0;border-radius:11px;padding:12px 16px;font:inherit;font-weight:bold;cursor:pointer}button.secondary{background:#283451}button.danger{background:#7f1d1d}
-.row{display:flex;gap:9px;flex-wrap:wrap}.row>*{flex:1;min-width:130px}.item{padding:14px;border:1px solid #303a59;border-radius:13px;margin:10px 0;background:#10182b}.muted{color:#9ca3af;font-size:13px}.tag{display:inline-block;background:#312e81;color:#ddd6fe;border-radius:20px;padding:4px 9px;font-size:12px;margin-left:6px}.hide{display:none}.assistant{border-color:#6652a8;background:linear-gradient(145deg,#211d42,#151c31)}a{color:#c4b5fd;overflow-wrap:anywhere}
-</style></head>
+:root{color-scheme:dark;--bg:#0b0d17;--panel:#141827;--line:#292f45;--text:#f3f4f8;--muted:#969db2;--purple:#a78bfa;--mint:#a3e6cf;font-family:Tahoma,Arial,sans-serif}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:var(--text);background:radial-gradient(ellipse at 85% -10%,#35265d 0,transparent 36%),radial-gradient(ellipse at 0 55%,#142e39 0,transparent 28%),var(--bg)}
+header,main,footer{width:min(100% - 32px,940px);margin-inline:auto}header{padding:34px 0 24px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.brand{display:flex;align-items:center;gap:13px}.logo{width:48px;height:48px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(145deg,#a78bfa,#6d5bd0);font-size:25px;box-shadow:0 8px 30px #8b5cf644}
+h1{font-size:25px;margin:0}.brand p{margin:6px 0 0;color:var(--muted);font-size:12px}.status{border:1px solid #3c4260;background:#171c2d;color:#c4b5fd;border-radius:30px;padding:8px 12px;font-size:11px;white-space:nowrap}
+main{padding-bottom:34px}.hero{padding:26px 28px;margin-bottom:18px;border:1px solid #4a3b70;border-radius:24px;background:linear-gradient(115deg,#282044,#171b2c 72%);position:relative;overflow:hidden}
+.eyebrow{color:var(--mint);font-size:11px;font-weight:bold;letter-spacing:1px}.hero h2{font-size:22px;margin:12px 0 8px}.hero p{font-size:13px;color:#c2c4d3;line-height:2;margin:0;max-width:560px}
+.panel{background:linear-gradient(145deg,#171d2e,#121725);border:1px solid var(--line);border-radius:20px;padding:22px;margin:15px 0;box-shadow:0 14px 38px #0002}
+.panel-head{display:flex;align-items:center;gap:11px;margin-bottom:16px}.panel-icon{width:36px;height:36px;border-radius:12px;background:#282344;color:var(--purple);display:grid;place-items:center;font-size:17px}
+h3{font-size:16px;margin:0}.sub{font-size:11px;color:var(--muted);margin:5px 0 0}
+input,select,textarea{width:100%;background:#0d1220;color:var(--text);border:1px solid #303850;border-radius:12px;padding:14px;font:inherit;font-size:13px;margin:6px 0;outline:none;transition:border .2s,box-shadow .2s}
+input:focus,select:focus,textarea:focus{border-color:#9b83ef;box-shadow:0 0 0 3px #9b83ef20}input::placeholder,textarea::placeholder{color:#707990}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:130px}
+button{background:linear-gradient(120deg,#a78bfa,#8068dc);color:#100d1d;border:0;border-radius:12px;padding:13px 17px;font:inherit;font-size:13px;font-weight:bold;cursor:pointer;transition:transform .15s,filter .15s}
+button:hover{filter:brightness(1.08);transform:translateY(-1px)}button:active{transform:translateY(0)}button.secondary{background:#252c40;color:#e0e3f0;border:1px solid #3a425c}button.danger{background:#3b202b;color:#ffb4bd;border:1px solid #63303e}
+#save{width:100%;margin-top:8px}.hint{font-size:11px;color:var(--muted);line-height:1.9;margin:12px 2px 0}
+.assistant{display:flex;align-items:center;justify-content:space-between;gap:18px;background:linear-gradient(120deg,#172d31,#17202d);border-color:#29464a}
+.assistant .panel-icon{background:#23413e;color:var(--mint);flex:none}.assistant p{font-size:12px;line-height:1.9;color:#b4c7c3;margin:6px 0 0}.assistant button{flex:none;background:#b0e5d2;color:#10241f}#answer{font-size:11px;color:var(--mint);margin:10px 0 0}
+.list-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.list-head input{max-width:270px;margin:0}
+.item{padding:16px;border:1px solid #30374d;border-radius:15px;margin:10px 0;background:#101625}.item b{font-size:14px;overflow-wrap:anywhere}.item .muted{margin-top:7px;overflow-wrap:anywhere;line-height:1.8}
+.item .tag{display:inline-block;background:#292443;color:#d5c9ff;border:1px solid #493d70;border-radius:30px;padding:5px 10px;font-size:10px;margin-left:6px}
+.item .row{margin-top:10px}.item button{font-size:11px;padding:10px 12px}#list:empty{display:none}
+footer{padding:22px 10px 30px;text-align:center;color:#777f95;font-size:11px;line-height:2;border-top:1px solid #242a3c}
+@media(max-width:600px){header{padding-top:22px}.status{font-size:10px;padding:7px 9px}.hero{padding:22px 19px}.hero h2{font-size:19px}.panel{padding:17px;border-radius:17px}.assistant{align-items:flex-start;flex-wrap:wrap}.assistant button{width:100%}.list-head{align-items:stretch;flex-direction:column}.list-head input{max-width:none}.item .row>*{min-width:110px}}
+</style>
+</head>
 <body>
-<header><div><h1>👻 GhostTab</h1><p>هر چیزی که پیدا می‌کنی، یک‌جا نگه دار.</p></div><span class="tag">نسخه دستیار</span></header>
+<header>
+ <div class="brand"><div class="logo">👻</div><div><h1>GhostTab</h1><p>لینک‌های خوبت را گم نکن.</p></div></div>
+ <span class="status">فضای شخصی تو</span>
+</header>
 <main>
-<section class="panel"><h3>ذخیره لینک جدید</h3>
-<input id="title" placeholder="عنوان (مثلاً آموزش طراحی سایت)">
-<input id="url" placeholder="لینک https://...">
-<div class="row"><select id="category"><option>یادگیری</option><option>سرگرمی</option><option>استایل</option><option>ایده‌ها</option><option>گیم</option><option>خواندنی</option><option>سایر</option></select><button id="smart">پیشنهاد دسته با هوش محلی</button></div>
-<button id="save">ذخیره</button><p class="muted" id="hint">اطلاعات فعلاً فقط روی همین گوشی و همین مرورگر ذخیره می‌شود.</p>
-</section>
-<section class="panel assistant"><h3>دستیار GhostTab</h3><p class="muted">این نسخه هنوز به ChatGPT متصل نیست. فعلاً می‌توانی عنوان یا لینک را وارد کنی تا دسته‌بندی اولیه به‌صورت محلی پیشنهاد شود. برای اتصال واقعی، باید یک سرور امن و کلید API تنظیم شود؛ کلید را هرگز در GitHub یا داخل این صفحه قرار نده.</p>
-<textarea id="ask" rows="2" placeholder="مثلاً: این لینک را در چه دسته‌ای بگذارم؟"></textarea><button class="secondary" id="help">راهنمای استفاده</button><p id="answer" class="muted"></p></section>
-<section class="panel"><div class="row"><h3 style="flex:2">لینک‌های من</h3><input id="search" placeholder="جستجو..." style="max-width:260px"></div><div id="list"></div></section>
+ <section class="hero"><div class="eyebrow">YOUR PERSONAL LINK SPACE</div><h2>هر چیزی که ارزش نگه‌داشتن دارد، اینجاست.</h2><p>لینک‌ها، ایده‌ها و چیزهایی را که در اینترنت پیدا می‌کنی ذخیره کن و بعداً راحت پیدایشان کن.</p></section>
+ <section class="panel">
+  <div class="panel-head"><div class="panel-icon">＋</div><div><h3>ذخیره لینک جدید</h3><p class="sub">یک لینک تازه به مجموعه‌ات اضافه کن</p></div></div>
+  <input id="title" placeholder="عنوان لینک، مثلاً آموزش طراحی سایت">
+  <input id="url" placeholder="آدرس لینک با https://">
+  <div class="row"><select id="category"><option>یادگیری</option><option>سرگرمی</option><option>استایل</option><option>ایده‌ها</option><option>گیم</option><option>خواندنی</option><option>سایر</option></select><button id="smart" class="secondary">پیشنهاد دسته</button></div>
+  <button id="save">ذخیره در GhostTab</button><p class="hint" id="hint">لینک‌ها روی همین گوشی و همین مرورگر ذخیره می‌شوند.</p>
+ </section>
+ <section class="panel assistant">
+  <div class="panel-head" style="margin:0"><div class="panel-icon">✦</div><div><h3>دسته‌بندی سریع</h3><p>با توجه به عنوان و لینک، یک دسته مناسب به‌صورت محلی پیشنهاد می‌شود.</p><p id="answer"></p></div></div>
+  <button id="help" class="secondary">راهنمای استفاده</button>
+ </section>
+ <section class="panel">
+  <div class="list-head"><div class="panel-head" style="margin:0"><div class="panel-icon">▤</div><div><h3>لینک‌های من</h3><p class="sub">مجموعه ذخیره‌شده‌ات</p></div></div><input id="search" placeholder="جستجو در لینک‌ها..."></div>
+  <div id="list"></div>
+ </section>
 </main>
-<script src="app.js"></script><footer style="text-align:center;padding:20px;color:#aaa;font-size:13px">
-  © 2026 GhostTab
-  <br>
-  ساخته‌شده و متعلق به Wish
-  <br>
-  تمام حقوق محفوظ است.
-</footer></body></html>
+<footer>© 2026 GhostTab<br>ساخته‌شده و متعلق به Wish<br>تمام حقوق محفوظ است.</footer>
+<script src="app.js"></script>
+</body>
+</html>
