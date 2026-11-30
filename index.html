@@ -28,18 +28,14 @@
       <button data-page="categories">▦ <span>دسته‌بندی‌ها</span></button>
       <button data-page="settings">⚙ <span>تنظیمات</span></button>
     </nav>
-    <div class="sidebar-bottom">
-      <span class="online-dot"></span><small>فضای شخصی تو، همیشه در دسترس</small>
-    </div>
+    <div class="sidebar-bottom"><span class="online-dot"></span><small>فضای شخصی تو، همیشه در دسترس</small></div>
   </aside>
-
   <main>
     <header class="topbar">
       <div class="mobile-brand"><img src="icon.svg" alt=""> GhostTab</div>
       <span id="crumb">فضای شخصی / خانه</span>
       <button class="avatar" data-page="settings" aria-label="تنظیمات">W</button>
     </header>
-
     <section id="home" class="page active">
       <div class="hero">
         <div class="hero-copy">
@@ -59,25 +55,19 @@
       <div class="section-heading"><div><small class="eyebrow">YOUR COLLECTION</small><h2>تازه‌های مجموعه تو</h2></div><button class="text-button" data-page="links">مشاهده همه ←</button></div>
       <div id="recent" class="cards"></div>
     </section>
-
     <section id="links" class="page">
       <div class="section-heading page-heading"><div><small class="eyebrow">YOUR COLLECTION</small><h1>همه لینک‌ها</h1></div><button class="primary" id="new2">＋ لینک جدید</button></div>
       <div class="toolbar"><input id="search" class="search" placeholder="جست‌وجو در عنوان، آدرس یا یادداشت..." aria-label="جست‌وجو"><select id="sort" class="sort" aria-label="مرتب‌سازی"><option value="newest">جدیدترین</option><option value="oldest">قدیمی‌ترین</option><option value="az">عنوان، الف تا ی</option></select></div>
-      <div id="all" class="cards"></div>
-      <p id="empty-links" class="empty-state" hidden>هنوز لینکی ذخیره نکرده‌ای. اولین لینک را اضافه کن.</p>
+      <div id="all" class="cards"></div><p id="empty-links" class="empty-state" hidden>هنوز لینکی ذخیره نکرده‌ای. اولین لینک را اضافه کن.</p>
     </section>
-
     <section id="favorites" class="page">
       <div class="section-heading page-heading"><div><small class="eyebrow">YOUR PICKS</small><h1>علاقه‌مندی‌ها</h1></div></div>
-      <div id="favorite-list" class="cards"></div>
-      <p id="empty-favorites" class="empty-state" hidden>هنوز لینکی به علاقه‌مندی‌ها اضافه نشده.</p>
+      <div id="favorite-list" class="cards"></div><p id="empty-favorites" class="empty-state" hidden>هنوز لینکی به علاقه‌مندی‌ها اضافه نشده.</p>
     </section>
-
     <section id="categories" class="page">
       <div class="section-heading page-heading"><div><small class="eyebrow">STAY ORGANIZED</small><h1>دسته‌بندی‌ها</h1></div><button class="secondary" id="addcat">＋ دسته جدید</button></div>
       <div id="category-list" class="categories"></div>
     </section>
-
     <section id="settings" class="page">
       <div class="section-heading page-heading"><div><small class="eyebrow">PREFERENCES</small><h1>تنظیمات</h1></div></div>
       <div class="settings">
@@ -91,26 +81,15 @@
             <button type="button" data-theme-choice="light"><i class="swatch light"></i><span>روشن</span></button>
           </div>
         </article>
-        <article>
-          <div class="setting-heading"><span class="setting-icon">⇩</span><div><b>پشتیبان‌گیری</b><p>یک نسخه از لینک‌ها و دسته‌بندی‌ها دریافت کن.</p></div></div>
-          <button class="secondary" id="export">دریافت فایل پشتیبان</button>
-        </article>
-        <article>
-          <div class="setting-heading"><span class="setting-icon">⇧</span><div><b>بازیابی اطلاعات</b><p>فایل پشتیبان قبلی GhostTab را وارد کن.</p></div></div>
-          <label class="file-label" for="import">انتخاب فایل پشتیبان</label><input type="file" id="import" accept="application/json">
-        </article>
-        <article>
-          <div class="setting-heading"><span class="setting-icon">✦</span><div><b>درباره GhostTab</b><p>فضای شخصی ذخیره و مدیریت لینک‌ها.</p></div></div>
-          <small class="version">نسخه ۳.۰ · ساخته‌شده برای نظم بیشتر</small>
-        </article>
+        <article><div class="setting-heading"><span class="setting-icon">⇩</span><div><b>پشتیبان‌گیری</b><p>یک نسخه از لینک‌ها و دسته‌بندی‌ها دریافت کن.</p></div></div><button class="secondary" id="export">دریافت فایل پشتیبان</button></article>
+        <article><div class="setting-heading"><span class="setting-icon">⇧</span><div><b>بازیابی اطلاعات</b><p>فایل پشتیبان قبلی GhostTab را وارد کن.</p></div></div><label class="file-label" for="import">انتخاب فایل پشتیبان</label><input type="file" id="import" accept="application/json"></article>
+        <article><div class="setting-heading"><span class="setting-icon">✦</span><div><b>درباره GhostTab</b><p>فضای شخصی ذخیره و مدیریت لینک‌ها.</p></div></div><small class="version">نسخه ۳.۰ · ساخته‌شده برای نظم بیشتر</small></article>
       </div>
       <p class="privacy">اطلاعات این نسخه روی همین دستگاه ذخیره می‌شود. برای انتقال به دستگاه دیگر از پشتیبان‌گیری استفاده کن.</p>
     </section>
-
-    <footer class="site-footer">© GhostTab | Created by Wish</footer>
+    <footer class="site-footer">تمام حقوق این سایت متعلق به Wish است.</footer>
   </main>
 </div>
-
 <nav class="mobile-nav" aria-label="منوی پایین">
   <button data-page="home" class="active">⌂<small>خانه</small></button>
   <button data-page="links">▤<small>لینک‌ها</small></button>
@@ -118,12 +97,10 @@
   <button data-page="categories">▦<small>دسته‌ها</small></button>
   <button data-page="settings">⚙<small>تنظیمات</small></button>
 </nav>
-
 <div class="backdrop" id="modal">
   <form id="form" class="link-form">
     <button type="button" id="close" class="close" aria-label="بستن">×</button>
-    <small class="eyebrow">SAVE SOMETHING GOOD</small>
-    <h2 id="form-title">ذخیره لینک جدید</h2>
+    <small class="eyebrow">SAVE SOMETHING GOOD</small><h2 id="form-title">ذخیره لینک جدید</h2>
     <label for="title">عنوان</label><input id="title" required maxlength="120" placeholder="مثلاً آموزش طراحی">
     <label for="url">آدرس لینک</label><input id="url" type="url" required placeholder="https://example.com">
     <label for="category">دسته‌بندی</label><select id="category"></select>
