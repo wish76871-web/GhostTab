@@ -1,0 +1,42 @@
+/* GhostTab form input interaction patch */
+#modal.backdrop,
+#modal.backdrop.open {
+  pointer-events: auto !important;
+  touch-action: auto !important;
+}
+#modal .link-form {
+  position: relative !important;
+  z-index: 21 !important;
+  pointer-events: auto !important;
+  touch-action: auto !important;
+}
+#modal .link-form input,
+#modal .link-form select,
+#modal .link-form textarea,
+#modal .link-form label,
+#modal .link-form button {
+  position: relative !important;
+  z-index: 22 !important;
+  pointer-events: auto !important;
+  user-select: text !important;
+  -webkit-user-select: text !important;
+  touch-action: manipulation !important;
+}
+#modal .link-form input:not([type="checkbox"]),
+#modal .link-form select,
+#modal .link-form textarea {
+  opacity: 1 !important;
+  visibility: visible !important;
+  color: #fff !important;
+  -webkit-appearance: none;
+  appearance: none;
+}
+#modal .link-form input:focus,
+#modal .link-form select:focus,
+#modal .link-form textarea:focus {
+  outline: 2px solid #a98aff !important;
+  outline-offset: 1px;
+}
+#modal .link-form textarea {
+  resize: vertical;
+}
