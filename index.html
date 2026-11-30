@@ -12,6 +12,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    .favorite-toggle{display:flex!important;align-items:center;gap:10px;margin:14px 0 4px!important;padding:11px 12px;border:1px solid #ffffff24;border-radius:10px;background:#24203a;color:inherit!important;cursor:pointer}
+    .favorite-toggle input{width:18px!important;height:18px;margin:0!important;accent-color:#a98aff;cursor:pointer}
+    .link-form .close{z-index:5;width:42px;height:42px;display:grid;place-items:center;touch-action:manipulation}
+    .link-form select{min-height:44px;cursor:pointer}
+    .card-tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+    .card-tags .tag{font-size:.76em}
+    .backdrop{overscroll-behavior:contain}
+    body[data-theme="light"] .favorite-toggle{background:#f1edff;border-color:#ded5fb;color:#29223c!important}
+  </style>
 </head>
 <body data-theme="violet">
 <div class="shell">
@@ -97,16 +107,17 @@
   <button data-page="categories">▦<small>دسته‌ها</small></button>
   <button data-page="settings">⚙<small>تنظیمات</small></button>
 </nav>
-<div class="backdrop" id="modal">
-  <form id="form" class="link-form">
+<div class="backdrop" id="modal" aria-hidden="true">
+  <form id="form" class="link-form" role="dialog" aria-modal="true" aria-labelledby="form-title">
     <button type="button" id="close" class="close" aria-label="بستن">×</button>
     <small class="eyebrow">SAVE SOMETHING GOOD</small><h2 id="form-title">ذخیره لینک جدید</h2>
     <label for="title">عنوان</label><input id="title" required maxlength="120" placeholder="مثلاً آموزش طراحی">
-    <label for="url">آدرس لینک</label><input id="url" type="url" required placeholder="https://example.com">
-    <label for="category">دسته‌بندی</label><select id="category"></select>
+    <label for="url">آدرس لینک</label><input id="url" type="text" inputmode="url" autocomplete="url" required placeholder="https://example.com">
+    <label for="category">دسته‌بندی</label><select id="category" required></select>
     <label for="tags">برچسب‌ها</label><input id="tags" maxlength="160" placeholder="مثلاً طراحی، آموزش">
     <label for="note">یادداشت</label><textarea id="note" maxlength="1000" placeholder="چیزی که لازم است یادت بماند..."></textarea>
-    <button class="primary submit-button">ذخیره در GhostTab</button>
+    <label class="favorite-toggle" for="favorite"><input id="favorite" type="checkbox"> افزودن به علاقه‌مندی‌ها</label>
+    <button type="submit" class="primary submit-button">ذخیره در GhostTab</button>
   </form>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>

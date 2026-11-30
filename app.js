@@ -16,9 +16,11 @@ function setTheme(theme){
  if(meta)meta.content=value==="light"?"#f2f4fa":value==="blue"?"#07101f":value==="green"?"#071410":value==="midnight"?"#050608":"#090b16";
 }
 function load(){
- try{items=JSON.parse(localStorage.getItem(KEY)||"[]").map((x,i)=>({...x,id:x.id||String(Date.now()+i),title:x.title||x.name||"لینک",url:x.url||x.link||"",category:x.category||"شخصی",note:x.note||"",tags:x.tags||"",favorite:!!(x.favorite||x.fav),createdAt:x.createdAt||Date.now()}))}
+ try{items=JSON.parse(localStorage.getItem(KEY)||"[]").map((x,i)=>({...x,id:x.id||String(Date.now()+i),title:x.title||x.name||"لینک",url:x.url||x.link||"",category:x.category||"شخصی",note:x.note||"",tags:Array.isArray(x.tags)?x.tags.join(", "):String(x.tags||""),favorite:!!(x.favorite||x.fav),createdAt:x.createdAt||Date.now()}))}
  catch{items=[];toast("خواندن اطلاعات قبلی ممکن نشد")}
  try{const saved=JSON.parse(localStorage.getItem(CAT_KEY)||"null");if(Array.isArray(saved))cats=[...new Set([...defaults,...saved.filter(x=>typeof x==="string")])]}catch{}
+ // Include categories already used by saved links so old data remains selectable.
+ items.forEach(x=>{if(x.category&&!cats.includes(x.category))cats.push(x.category)});
  setTheme(localStorage.getItem(THEME_KEY)||"violet");
 }
 function persistCats(){try{localStorage.setItem(CAT_KEY,JSON.stringify(cats))}catch{toast("ذخیره دسته‌ها ممکن نشد")}}
@@ -29,12 +31,20 @@ function card(x){
   <button class="star ${x.favorite?"is-favorite":""}" data-fav="${esc(x.id)}" aria-label="علاقه‌مندی">${x.favorite?"★":"☆"}</button>
   <div class="card-title-row"><span class="link-mark">↗</span><b>${esc(x.title)}</b></div>
   <small class="host" dir="ltr">${esc(hostOf(x.url))}</small>
-  <p>${esc(x.note||x.tags||"بدون یادداشت")}</p>
+  <p>${esc(x.note||"بدون یادداشت")}</p>
+  ${x.tags?`<div class="card-tags">${String(x.tags).split(",").map(t=>t.trim()).filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>`:""}
   <span class="tag">${esc(x.category)}</span>
   <div class="card-actions"><button data-open="${esc(x.id)}">باز کردن ↗</button><button data-edit="${esc(x.id)}">ویرایش</button><button data-del="${esc(x.id)}">حذف</button></div>
  </article>`;
 }
 function grid(id,list){$(id).innerHTML=list.map(card).join("")}
+function renderCategorySelect(selected){
+ const select=$("category");
+ const previous=selected??select.value;
+ select.replaceChildren(...cats.map(c=>{const option=document.createElement("option");option.value=c;option.textContent=c;return option}));
+ if(previous&&cats.includes(previous))select.value=previous;
+ else if(cats.length)select.value=cats[0];
+}
 function render(){
  $("total").textContent=fa(items.length);$("favs").textContent=fa(items.filter(x=>x.favorite).length);$("cats").textContent=fa(cats.length);
  grid("recent",[...items].sort((a,b)=>b.createdAt-a.createdAt).slice(0,4));
@@ -46,7 +56,7 @@ function render(){
  grid("all",filtered);grid("favorite-list",items.filter(x=>x.favorite));
  $("empty-links").hidden=filtered.length!==0;$("empty-favorites").hidden=items.some(x=>x.favorite);
  $("category-list").innerHTML=cats.map(c=>`<button class="category-tile" data-cat="${esc(c)}"><span>✧</span><b>${esc(c)}</b><small>${fa(items.filter(x=>x.category===c).length)} لینک</small></button>`).join("");
- $("category").innerHTML=cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");
+ renderCategorySelect();
 }
 function page(p){
  document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===p));
@@ -55,12 +65,29 @@ function page(p){
  window.scrollTo({top:0,behavior:"smooth"});
 }
 function modal(x){
- $("form").reset();$("form").dataset.edit=x?.id||"";
+ $("form").reset();
+ // Refresh the dropdown every time the form opens, not only on first page load.
+ if(x?.category&&!cats.includes(x.category)){cats.push(x.category);persistCats()}
+ renderCategorySelect(x?.category||cats[0]);
+ $("form").dataset.edit=x?.id||"";
  $("form-title").textContent=x?"ویرایش لینک":"ذخیره لینک جدید";
- if(x){$("title").value=x.title;$("url").value=x.url;$("category").value=x.category;$("tags").value=x.tags||"";$("note").value=x.note||""}
- $("modal").classList.add("open");$("title").focus();
+ if(x){
+  $("title").value=x.title;$("url").value=x.url;$("category").value=x.category;
+  $("tags").value=x.tags||"";$("note").value=x.note||"";
+  $("favorite").checked=!!x.favorite;
+ }else{
+  $("favorite").checked=false;
+ }
+ $("modal").classList.add("open");
+ $("modal").setAttribute("aria-hidden","false");
+ document.body.style.overflow="hidden";
+ setTimeout(()=>$("title").focus(),50);
 }
-function closeModal(){$("modal").classList.remove("open")}
+function closeModal(){
+ $("modal").classList.remove("open");
+ $("modal").setAttribute("aria-hidden","true");
+ document.body.style.overflow="";
+}
 document.addEventListener("click",e=>{
  const theme=e.target.closest("[data-theme-choice]");
  if(theme){setTheme(theme.dataset.themeChoice);toast("پوسته تغییر کرد");return}
@@ -76,40 +103,47 @@ document.addEventListener("click",e=>{
  b=e.target.closest("[data-cat]");
  if(b){page("links");$("search").value=b.dataset.cat;render()}
 });
-$("new").onclick=$("new2").onclick=()=>modal();
-$("close").onclick=closeModal;
-$("modal").onclick=e=>{if(e.target===$("modal"))closeModal()};
-$("form").onsubmit=e=>{
+$("new").addEventListener("click",()=>modal());
+$("new2").addEventListener("click",()=>modal());
+$("close").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();closeModal()});
+$("close").addEventListener("pointerup",e=>{e.preventDefault();e.stopPropagation();closeModal()});
+$("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeModal()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("modal").classList.contains("open"))closeModal()});
+$("form").addEventListener("submit",e=>{
  e.preventDefault();
- let id=e.target.dataset.edit;
- const data={title:$("title").value.trim(),url:$("url").value.trim(),category:$("category").value,tags:$("tags").value.trim(),note:$("note").value.trim()};
+ const id=e.currentTarget.dataset.edit;
+ const data={title:$("title").value.trim(),url:$("url").value.trim(),category:$("category").value,tags:$("tags").value.trim(),note:$("note").value.trim(),favorite:$("favorite").checked};
+ if(!data.title||!data.url||!data.category){toast("عنوان، آدرس و دسته‌بندی را کامل کن");return}
  if(!/^https?:\/\//i.test(data.url))data.url="https://"+data.url;
+ try{const parsed=new URL(data.url);if(!["http:","https:"].includes(parsed.protocol)||!parsed.hostname)throw new Error("url");data.url=parsed.href}
+ catch{toast("آدرس لینک معتبر نیست");$("url").focus();return}
  if(id){const old=items.find(x=>x.id==id);if(old)Object.assign(old,data)}
- else items.unshift({...data,id:String(Date.now()),favorite:false,createdAt:Date.now()});
+ else items.unshift({...data,id:String(Date.now()),createdAt:Date.now()});
  closeModal();save();toast(id?"تغییرات ذخیره شد":"در GhostTab ذخیره شد");
-};
-$("search").oninput=render;$("sort").onchange=render;
-$("addcat").onclick=()=>{
+});
+$("search").addEventListener("input",render);$("sort").addEventListener("change",render);
+$("addcat").addEventListener("click",()=>{
  const c=prompt("نام دسته‌بندی جدید:");
  if(c?.trim()&&!cats.includes(c.trim())){cats.push(c.trim());persistCats();render();toast("دسته‌بندی اضافه شد")}
-};
-$("export").onclick=()=>{
+});
+$("export").addEventListener("click",()=>{
  const data={app:"GhostTab",version:3,exportedAt:new Date().toISOString(),items,categories:cats};
  const a=document.createElement("a"),u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
  a.href=u;a.download="GhostTab-backup.json";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);toast("فایل پشتیبان آماده شد");
-};
-$("import").onchange=async e=>{
+});
+$("import").addEventListener("change",async e=>{
  const file=e.target.files?.[0];if(!file)return;
  try{
   const d=JSON.parse(await file.text());if(!Array.isArray(d.items))throw new Error("invalid");
   if(confirm("اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین شود؟")){
    items=d.items.map((x,i)=>({...x,id:x.id||String(Date.now()+i),favorite:!!(x.favorite||x.fav)}));
    cats=[...new Set([...defaults,...(Array.isArray(d.categories)?d.categories.filter(x=>typeof x==="string"):[])])];
+   items.forEach(x=>{if(x.category&&!cats.includes(x.category))cats.push(x.category)});
    persistCats();save();toast("بازیابی اطلاعات انجام شد");
   }
  }catch{toast("فایل پشتیبان معتبر نیست")}
  e.target.value="";
-};
+});
 load();render();
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 })();
