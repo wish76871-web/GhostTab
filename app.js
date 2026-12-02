@@ -10,6 +10,7 @@ const GHOST_KEY="ghosttab_appearance_v1";
 
 const defaults=["یادگیری","طراحی","سرگرمی","ابزارها","مطالعه","شخصی"];
 let items=[],cats=[...defaults];
+let currentGhostMood="home";
 
 const $=id=>document.getElementById(id);
 const fa=n=>new Intl.NumberFormat("fa-IR").format(n);
@@ -75,6 +76,66 @@ function createGhostImage(style,color){
  return images[style]||images.classic;
 }
 
+/* Automatic Ghost moods */
+
+function getMoodStyle(mood){
+ const moods={
+  home:null,
+  happy:"playful",
+  search:"mischievous",
+  favorites:"playful",
+  categories:"pixel",
+  empty:"sleepy",
+  settings:"neon"
+ };
+
+ return moods[mood]??null;
+}
+
+function setGhostMood(mood){
+ currentGhostMood=mood||"home";
+ updateGhostPreview();
+}
+
+function refreshGhostMood(){
+ const active=document.querySelector(".page.active");
+ const current=active?.id||"home";
+
+ if(current==="favorites"){
+  setGhostMood(items.some(x=>x.favorite)?"favorites":"empty");
+  return;
+ }
+
+ if(current==="categories"){
+  setGhostMood("categories");
+  return;
+ }
+
+ if(current==="settings"){
+  setGhostMood("settings");
+  return;
+ }
+
+ if(current==="links"){
+  const q=($("search")?.value||"").trim().toLowerCase();
+
+  if(!q){
+   setGhostMood("home");
+   return;
+  }
+
+  const hasResults=items.some(x=>
+   [x.title,x.url,x.note,x.tags,x.category]
+    .join(" ").toLowerCase().includes(q)
+  );
+
+  setGhostMood(hasResults?"search":"empty");
+  return;
+ }
+
+ setGhostMood(items.length?"home":"empty");
+}
+
 function updateGhostPreview(){
  const style=$("ghost-style");
  const color=$("ghost-color");
@@ -93,7 +154,7 @@ function updateGhostPreview(){
  const src=createGhostImage(settings.style,settings.color);
 
  document.querySelectorAll(
-  ".hero-art img, #ghost-preview-img, .brand img, .mobile-brand img"
+  "#ghost-preview-img, .brand img, .mobile-brand img"
  ).forEach(img=>{
   img.src=src;
 
@@ -112,10 +173,17 @@ function updateGhostPreview(){
  const hero=document.querySelector(".hero-art img");
 
  if(hero){
+  const moodStyle=getMoodStyle(currentGhostMood)||settings.style;
+  hero.src=createGhostImage(moodStyle,settings.color);
+
+  hero.style.filter=moodStyle==="neon"
+   ?`drop-shadow(0 0 12px ${settings.color})`
+   :`drop-shadow(0 8px 18px ${settings.color}88)`;
+
   hero.style.transform=
-   settings.style==="playful"?"rotate(-8deg)":
-   settings.style==="mischievous"?"rotate(5deg)":
-   settings.style==="sleepy"?"rotate(7deg)":"none";
+   moodStyle==="playful"?"rotate(-8deg)":
+   moodStyle==="mischievous"?"rotate(5deg)":
+   moodStyle==="sleepy"?"rotate(7deg)":"none";
  }
 }
 
@@ -218,6 +286,7 @@ function save(){
  try{
   localStorage.setItem(KEY,JSON.stringify(items));
   render();
+  refreshGhostMood();
  }catch{
   toast("فضای ذخیره‌سازی دستگاه کافی نیست");
  }
@@ -372,6 +441,8 @@ function page(p){
   settings:"تنظیمات"
  }[p]||"خانه");
 
+ refreshGhostMood();
+
  window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -481,6 +552,7 @@ document.addEventListener("click",e=>{
   page("links");
   $("search").value=b.dataset.cat;
   render();
+  refreshGhostMood();
  }
 });
 
@@ -578,11 +650,16 @@ $("form").addEventListener("submit",e=>{
  closeModal();
  save();
  toast(id?"تغییرات ذخیره شد":"در GhostTab ذخیره شد");
+ setGhostMood("happy");
 });
 
 /* Search and sorting */
 
-$("search").addEventListener("input",render);
+$("search").addEventListener("input",()=>{
+ render();
+ refreshGhostMood();
+});
+
 $("sort").addEventListener("change",render);
 
 /* Categories */
@@ -667,6 +744,7 @@ $("import").addEventListener("change",async e=>{
 load();
 render();
 initGhostSettings();
+refreshGhostMood();
 
 if("serviceWorker"in navigator&&location.protocol.startsWith("http")){
  navigator.serviceWorker.register("./sw.js").catch(()=>{});
