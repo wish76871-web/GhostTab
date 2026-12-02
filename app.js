@@ -1,6 +1,7 @@
 (()=>{
 "use strict";
 const KEY="ghosttab_items_v3", CAT_KEY="ghosttab_categories_v1", THEME_KEY="ghosttab_theme_v1";
+const DRAFT_KEY="ghosttab_form_draft_v1";
 const defaults=["یادگیری","طراحی","سرگرمی","ابزارها","مطالعه","شخصی"];
 let items=[],cats=[...defaults];
 const $=id=>document.getElementById(id);
@@ -19,7 +20,6 @@ function load(){
  try{items=JSON.parse(localStorage.getItem(KEY)||"[]").map((x,i)=>({...x,id:x.id||String(Date.now()+i),title:x.title||x.name||"لینک",url:x.url||x.link||"",category:x.category||"شخصی",note:x.note||"",tags:Array.isArray(x.tags)?x.tags.join(", "):String(x.tags||""),favorite:!!(x.favorite||x.fav),createdAt:x.createdAt||Date.now()}))}
  catch{items=[];toast("خواندن اطلاعات قبلی ممکن نشد")}
  try{const saved=JSON.parse(localStorage.getItem(CAT_KEY)||"null");if(Array.isArray(saved))cats=[...new Set([...defaults,...saved.filter(x=>typeof x==="string")])]}catch{}
- // Include categories already used by saved links so old data remains selectable.
  items.forEach(x=>{if(x.category&&!cats.includes(x.category))cats.push(x.category)});
  setTheme(localStorage.getItem(THEME_KEY)||"violet");
 }
@@ -58,6 +58,31 @@ function render(){
  $("category-list").innerHTML=cats.map(c=>`<button class="category-tile" data-cat="${esc(c)}"><span>✧</span><b>${esc(c)}</b><small>${fa(items.filter(x=>x.category===c).length)} لینک</small></button>`).join("");
  renderCategorySelect();
 }
+function readFormDraft(){
+ try{return JSON.parse(localStorage.getItem(DRAFT_KEY)||"null")}catch{return null}
+}
+function saveFormDraft(){
+ if(!$("modal").classList.contains("open")||$("form").dataset.edit)return;
+ const draft={
+  title:$("title").value,
+  url:$("url").value,
+  category:$("category").value,
+  tags:$("tags").value,
+  note:$("note").value,
+  favorite:$("favorite").checked
+ };
+ try{localStorage.setItem(DRAFT_KEY,JSON.stringify(draft))}catch{}
+}
+function restoreFormDraft(){
+ const draft=readFormDraft();
+ if(!draft||typeof draft!=="object")return;
+ for(const id of ["title","url","tags","note"]){
+  const field=$(id);
+  if(!field.value&&typeof draft[id]==="string")field.value=draft[id];
+ }
+ if(draft.category&&cats.includes(draft.category))$("category").value=draft.category;
+ if(typeof draft.favorite==="boolean")$("favorite").checked=draft.favorite;
+}
 function page(p){
  document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===p));
  document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===p));
@@ -66,7 +91,6 @@ function page(p){
 }
 function modal(x){
  $("form").reset();
- // Refresh the dropdown every time the form opens, not only on first page load.
  if(x?.category&&!cats.includes(x.category)){cats.push(x.category);persistCats()}
  renderCategorySelect(x?.category||cats[0]);
  $("form").dataset.edit=x?.id||"";
@@ -76,7 +100,7 @@ function modal(x){
   $("tags").value=x.tags||"";$("note").value=x.note||"";
   $("favorite").checked=!!x.favorite;
  }else{
-  $("favorite").checked=false;
+  restoreFormDraft();
  }
  $("modal").classList.add("open");
  $("modal").setAttribute("aria-hidden","false");
@@ -108,6 +132,15 @@ $("close").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();c
 $("close").addEventListener("pointerup",e=>{e.preventDefault();e.stopPropagation();closeModal()});
 $("modal").addEventListener("click",e=>{if(e.target===$("modal"))closeModal()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("modal").classList.contains("open"))closeModal()});
+$("form").addEventListener("input",saveFormDraft);
+$("form").addEventListener("change",saveFormDraft);
+$("form").addEventListener("focusout",saveFormDraft);
+$("form").addEventListener("focusin",e=>{
+ const field=e.target;
+ if(!["title","url","tags","note"].includes(field.id)||field.value)return;
+ const draft=readFormDraft();
+ if(draft&&typeof draft[field.id]==="string")field.value=draft[field.id];
+});
 $("form").addEventListener("submit",e=>{
  e.preventDefault();
  const id=e.currentTarget.dataset.edit;
@@ -118,6 +151,7 @@ $("form").addEventListener("submit",e=>{
  catch{toast("آدرس لینک معتبر نیست");$("url").focus();return}
  if(id){const old=items.find(x=>x.id==id);if(old)Object.assign(old,data)}
  else items.unshift({...data,id:String(Date.now()),createdAt:Date.now()});
+ try{localStorage.removeItem(DRAFT_KEY)}catch{}
  closeModal();save();toast(id?"تغییرات ذخیره شد":"در GhostTab ذخیره شد");
 });
 $("search").addEventListener("input",render);$("sort").addEventListener("change",render);
