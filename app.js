@@ -8,9 +8,10 @@ const THEME_KEY="ghosttab_theme_v1";
 const DRAFT_KEY="ghosttab_form_draft_v1";
 const GHOST_KEY="ghosttab_appearance_v1";
 const COLLECTION_KEY="ghosttab_collections_v1";
+const HISTORY_KEY="ghosttab_history_v1";
 
 const defaults=["یادگیری","طراحی","سرگرمی","ابزارها","مطالعه","شخصی"];
-let items=[],cats=[...defaults],collections=[];
+let items=[],cats=[...defaults],collections=[],historyItems=[];
 let currentGhostMood="home";
 let reminderTimer=null;
 let reminderTarget=null;
@@ -218,20 +219,20 @@ function initPinStyles(){
    border-radius:20px;background:rgba(169,132,255,.15);
    color:#cbb6ff;font-size:11px;
   }
-  .reminder-overlay,.collection-overlay{
+  .reminder-overlay,.collection-overlay,.history-overlay{
    position:fixed;inset:0;z-index:10000;display:none;
    align-items:center;justify-content:center;padding:18px;
    background:rgba(0,0,0,.7);
   }
-  .reminder-overlay.open,.collection-overlay.open{display:flex}
-  .reminder-box,.collection-box{
+  .reminder-overlay.open,.collection-overlay.open,.history-overlay.open{display:flex}
+  .reminder-box,.collection-box,.history-box{
    width:min(100%,430px);max-height:85vh;overflow:auto;
    padding:24px;border:1px solid #ffffff22;border-radius:20px;
    background:#171525;color:#fff;box-shadow:0 20px 70px #0008;
    font-family:inherit;
   }
-  .reminder-box h3,.collection-box h3{margin:0 0 8px;font-size:20px}
-  .reminder-box p,.collection-box p{
+  .reminder-box h3,.collection-box h3,.history-box h3{margin:0 0 8px;font-size:20px}
+  .reminder-box p,.collection-box p,.history-box p{
    font-size:13px;line-height:1.8;color:#c5bfd7
   }
   .reminder-box input,.collection-box input{
@@ -240,29 +241,33 @@ function initPinStyles(){
    background:#24203a;color:#fff;font:inherit;
   }
   .reminder-box input{direction:ltr}
-  .reminder-actions,.collection-actions{
+  .reminder-actions,.collection-actions,.history-actions{
    display:flex;gap:8px;flex-wrap:wrap;margin-top:12px
   }
   .reminder-actions button,.collection-actions button,
-  .collection-row button,.collection-link button{
+  .collection-row button,.collection-link button,
+  .history-actions button,.history-entry button{
    flex:1;padding:10px;border:0;border-radius:10px;
    font:inherit;cursor:pointer
   }
-  .reminder-save,.collection-primary{background:#a984ff;color:#160f25}
-  .reminder-cancel,.collection-secondary{background:#ffffff18;color:#fff}
-  .reminder-remove,.collection-danger{background:#6e283d;color:#fff}
-  .collection-row,.collection-link{
+  .reminder-save,.collection-primary,.history-primary{background:#a984ff;color:#160f25}
+  .reminder-cancel,.collection-secondary,.history-secondary{background:#ffffff18;color:#fff}
+  .reminder-remove,.collection-danger,.history-danger{background:#6e283d;color:#fff}
+  .collection-row,.collection-link,.history-entry{
    display:flex;align-items:center;justify-content:space-between;
    gap:10px;padding:12px;margin:8px 0;
    border:1px solid #ffffff20;border-radius:12px;
   }
-  .collection-row strong,.collection-link strong{
+  .collection-row strong,.collection-link strong,
+  .history-entry strong{
    display:block;font-size:13px;overflow-wrap:anywhere
   }
-  .collection-row small,.collection-link small{
+  .collection-row small,.collection-link small,
+  .history-entry small{
    display:block;margin-top:4px;color:#c5bfd7;font-size:11px
   }
-  .collection-row>div:first-child,.collection-link>div:first-child{min-width:0;flex:1}
+  .collection-row>div:first-child,.collection-link>div:first-child,
+  .history-entry>div:first-child{min-width:0;flex:1}
   .collection-row .collection-actions{margin:0;flex:1}
   .collection-row .collection-actions button{font-size:11px;padding:8px 5px}
   .collection-check{
@@ -270,30 +275,43 @@ function initPinStyles(){
    font-size:13px;border-bottom:1px solid #ffffff12
   }
   .collection-check input{width:auto;margin:0;accent-color:#a984ff}
-  .collection-empty{
+  .collection-empty,.history-empty{
    text-align:center;padding:22px 10px;color:#c5bfd7;font-size:13px
   }
-  .collection-top{
+  .collection-top,.history-top{
    display:flex;align-items:center;justify-content:space-between;gap:10px
   }
-  .collection-top button{
+  .collection-top button,.history-top button{
    border:0;background:#ffffff18;color:inherit;border-radius:9px;
    padding:7px 12px;font:inherit;cursor:pointer
   }
+  .history-entry{align-items:flex-start}
+  .history-entry .history-entry-actions{
+   display:flex;flex-direction:column;gap:6px;flex:0 0 86px
+  }
+  .history-entry button{font-size:11px;padding:8px 5px}
+  .history-url{
+   direction:ltr;text-align:left;overflow-wrap:anywhere;
+   max-width:100%;font-size:10px!important
+  }
   body[data-theme="light"] .reminder-box,
-  body[data-theme="light"] .collection-box{
+  body[data-theme="light"] .collection-box,
+  body[data-theme="light"] .history-box{
    background:#fff;color:#29223c;border-color:#ded5fb
   }
   body[data-theme="light"] .reminder-box p,
   body[data-theme="light"] .collection-box p,
+  body[data-theme="light"] .history-box p,
   body[data-theme="light"] .collection-row small,
-  body[data-theme="light"] .collection-link small{color:#665d79}
+  body[data-theme="light"] .collection-link small,
+  body[data-theme="light"] .history-entry small{color:#665d79}
   body[data-theme="light"] .reminder-box input,
   body[data-theme="light"] .collection-box input{
    background:#f1edff;color:#29223c;border-color:#ded5fb
   }
   body[data-theme="light"] .collection-row,
-  body[data-theme="light"] .collection-link{border-color:#ded5fb}
+  body[data-theme="light"] .collection-link,
+  body[data-theme="light"] .history-entry{border-color:#ded5fb}
  `;
  document.head.appendChild(style);
 }
@@ -727,6 +745,130 @@ function removeFromCollection(itemId,collectionId){
  toast("لینک از مجموعه برداشته شد");
 }
 
+/* Link history */
+
+function loadHistory(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(HISTORY_KEY)||"[]");
+  historyItems=Array.isArray(saved)?saved
+   .filter(x=>x&&x.url)
+   .map(x=>({
+    id:String(x.id||("hist_"+Date.now()+"_"+Math.random().toString(36).slice(2,7))),
+    title:String(x.title||"لینک بدون عنوان"),
+    url:String(x.url),
+    openedAt:Number(x.openedAt)||Date.now()
+   }))
+   .sort((a,b)=>b.openedAt-a.openedAt)
+   .slice(0,200):[];
+ }catch{historyItems=[];}
+}
+
+function saveHistory(){
+ try{
+  localStorage.setItem(HISTORY_KEY,JSON.stringify(historyItems));
+ }catch{
+  toast("ذخیره تاریخچه ممکن نشد");
+ }
+}
+
+function recordHistory(item){
+ if(!item||!item.url)return;
+
+ historyItems.unshift({
+  id:"hist_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),
+  title:item.title||"لینک بدون عنوان",
+  url:item.url,
+  openedAt:Date.now()
+ });
+
+ historyItems=historyItems.slice(0,200);
+ saveHistory();
+}
+
+function initHistoryUI(){
+ if($("history-overlay"))return;
+
+ const overlay=document.createElement("div");
+ overlay.id="history-overlay";
+ overlay.className="history-overlay";
+ overlay.innerHTML=`
+  <div class="history-box" role="dialog" aria-modal="true" aria-labelledby="history-title">
+   <div class="history-top">
+    <h3 id="history-title">◷ تاریخچه لینک‌ها</h3>
+    <button type="button" id="history-close">بستن ✕</button>
+   </div>
+   <p>آخرین لینک‌هایی که از داخل GhostTab باز کرده‌ای.</p>
+   <div class="history-actions">
+    <button type="button" class="history-danger" id="history-clear">پاک‌کردن همه تاریخچه</button>
+   </div>
+   <div id="history-list"></div>
+  </div>
+ `;
+ document.body.appendChild(overlay);
+
+ $("history-close").addEventListener("click",closeHistoryUI);
+ overlay.addEventListener("click",e=>{
+  if(e.target===overlay)closeHistoryUI();
+ });
+
+ $("history-clear").addEventListener("click",clearHistory);
+}
+
+function openHistoryUI(){
+ initHistoryUI();
+ renderHistory();
+ $("history-overlay").classList.add("open");
+}
+
+function closeHistoryUI(){
+ $("history-overlay")?.classList.remove("open");
+}
+
+function renderHistory(){
+ const list=$("history-list");
+ if(!list)return;
+
+ if(!historyItems.length){
+  list.innerHTML='<div class="history-empty">هنوز لینکی از داخل GhostTab باز نکرده‌ای.</div>';
+  return;
+ }
+
+ list.innerHTML=historyItems.map(item=>`
+  <div class="history-entry">
+   <div>
+    <strong>${esc(item.title)}</strong>
+    <small class="history-url">${esc(item.url)}</small>
+    <small>◷ ${esc(new Date(item.openedAt).toLocaleString("fa-IR"))}</small>
+   </div>
+   <div class="history-entry-actions">
+    <button type="button" class="history-primary" data-history-open="${esc(item.id)}">بازکردن</button>
+    <button type="button" class="history-danger" data-history-remove="${esc(item.id)}">حذف</button>
+   </div>
+  </div>
+ `).join("");
+}
+
+function removeHistoryEntry(id){
+ historyItems=historyItems.filter(x=>x.id!==id);
+ saveHistory();
+ renderHistory();
+ toast("مورد از تاریخچه حذف شد");
+}
+
+function clearHistory(){
+ if(!historyItems.length){
+  toast("تاریخچه خالی است");
+  return;
+ }
+
+ if(!confirm("تمام تاریخچه لینک‌ها پاک شود؟ این کار قابل بازگشت نیست."))return;
+
+ historyItems=[];
+ saveHistory();
+ renderHistory();
+ toast("تاریخچه پاک شد");
+}
+
 /* Load saved data */
 
 function load(){
@@ -1010,6 +1152,23 @@ document.addEventListener("click",e=>{
   return;
  }
 
+ b=e.target.closest("[data-history-remove]");
+ if(b){
+  removeHistoryEntry(b.dataset.historyRemove);
+  return;
+ }
+
+ b=e.target.closest("[data-history-open]");
+ if(b){
+  const entry=historyItems.find(x=>x.id===b.dataset.historyOpen);
+  if(entry){
+   recordHistory(entry);
+   window.open(/^https?:\/\//i.test(entry.url)?entry.url:"https://"+entry.url,"_blank","noopener");
+   renderHistory();
+  }
+  return;
+ }
+
  b=e.target.closest("[data-fav]");
  if(b){
   const x=items.find(a=>a.id==b.dataset.fav);
@@ -1033,7 +1192,10 @@ document.addEventListener("click",e=>{
  b=e.target.closest("[data-open]");
  if(b){
   const x=items.find(a=>a.id==b.dataset.open);
-  if(x)window.open(/^https?:\/\//i.test(x.url)?x.url:"https://"+x.url,"_blank","noopener");
+  if(x){
+   recordHistory(x);
+   window.open(/^https?:\/\//i.test(x.url)?x.url:"https://"+x.url,"_blank","noopener");
+  }
   return;
  }
 
@@ -1046,7 +1208,7 @@ document.addEventListener("click",e=>{
  }
 });
 
-/* Collection button */
+/* Collection and history shortcuts */
 
 function addCollectionShortcut(){
  if($("ghost-collections-shortcut"))return;
@@ -1062,6 +1224,23 @@ function addCollectionShortcut(){
   font-size:13px;cursor:pointer;box-shadow:0 6px 24px #0004;
  `;
  button.addEventListener("click",openCollectionUI);
+ document.body.appendChild(button);
+}
+
+function addHistoryShortcut(){
+ if($("ghost-history-shortcut"))return;
+
+ const button=document.createElement("button");
+ button.id="ghost-history-shortcut";
+ button.type="button";
+ button.textContent="◷ تاریخچه";
+ button.style.cssText=`
+  position:fixed;bottom:76px;right:18px;z-index:900;
+  border:1px solid #a984ff;background:#211a35;color:#fff;
+  border-radius:14px;padding:12px 16px;font:inherit;
+  font-size:13px;cursor:pointer;box-shadow:0 6px 24px #0004;
+ `;
+ button.addEventListener("click",openHistoryUI);
  document.body.appendChild(button);
 }
 
@@ -1090,6 +1269,7 @@ document.addEventListener("keydown",e=>{
  if(e.key==="Escape"){
   if($("modal").classList.contains("open"))closeModal();
   if($("collection-overlay")?.classList.contains("open"))closeCollectionUI();
+  if($("history-overlay")?.classList.contains("open"))closeHistoryUI();
  }
 });
 
@@ -1175,11 +1355,12 @@ $("addcat").addEventListener("click",()=>{
 $("export").addEventListener("click",()=>{
  const data={
   app:"GhostTab",
-  version:4,
+  version:5,
   exportedAt:new Date().toISOString(),
   items,
   categories:cats,
-  collections
+  collections,
+  history:historyItems
  };
 
  const a=document.createElement("a");
@@ -1227,10 +1408,22 @@ $("import").addEventListener("change",async e=>{
     if(x.category&&!cats.includes(x.category))cats.push(x.category);
    });
 
+   historyItems=Array.isArray(d.history)?d.history
+    .filter(x=>x&&x.url)
+    .map(x=>({
+     id:String(x.id||("hist_"+Date.now()+"_"+Math.random().toString(36).slice(2,7))),
+     title:String(x.title||"لینک بدون عنوان"),
+     url:String(x.url),
+     openedAt:Number(x.openedAt)||Date.now()
+    }))
+    .sort((a,b)=>b.openedAt-a.openedAt)
+    .slice(0,200):[];
+
    persistCats();
    saveCollections();
+   saveHistory();
    save();
-   toast("بازیابی اطلاعات و مجموعه‌ها انجام شد");
+   toast("بازیابی اطلاعات، مجموعه‌ها و تاریخچه انجام شد");
   }
  }catch{
   toast("فایل پشتیبان معتبر نیست");
@@ -1242,10 +1435,13 @@ $("import").addEventListener("change",async e=>{
 
 load();
 loadCollections();
+loadHistory();
 initPinStyles();
 initReminderSystem();
 initCollectionUI();
+initHistoryUI();
 addCollectionShortcut();
+addHistoryShortcut();
 render();
 initGhostSettings();
 refreshGhostMood();
