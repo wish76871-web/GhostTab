@@ -60,74 +60,19 @@ function getGhostSettings(){
  }
 }
 
+/* GhostTab mascot images */
+
 function createGhostImage(style,color){
-
- const faces={
-  classic:`
-   <circle cx="85" cy="94" r="8" fill="#29223c"/>
-   <circle cx="135" cy="94" r="8" fill="#29223c"/>
-   <path d="M96 120 Q110 132 124 120" fill="none" stroke="#29223c" stroke-width="5" stroke-linecap="round"/>
-  `,
-
-  playful:`
-   <circle cx="85" cy="94" r="8" fill="#29223c"/>
-   <circle cx="135" cy="94" r="8" fill="#29223c"/>
-   <path d="M92 116 Q110 145 132 116" fill="none" stroke="#29223c" stroke-width="5" stroke-linecap="round"/>
-   <circle cx="110" cy="137" r="7" fill="#ff7baf"/>
-  `,
-
-  neon:`
-   <circle cx="85" cy="94" r="9" fill="#fff"/>
-   <circle cx="135" cy="94" r="9" fill="#fff"/>
-   <path d="M96 120 Q110 132 124 120" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
-  `,
-
-  sleepy:`
-   <path d="M73 96 Q85 108 97 96 M123 96 Q135 108 147 96" fill="none" stroke="#29223c" stroke-width="6" stroke-linecap="round"/>
-   <path d="M99 122 Q110 128 121 122" fill="none" stroke="#29223c" stroke-width="4" stroke-linecap="round"/>
-   <text x="155" y="58" font-size="24" fill="${color}">Z</text>
-  `,
-
-  pixel:`
-   <rect x="76" y="85" width="18" height="18" fill="#29223c"/>
-   <rect x="126" y="85" width="18" height="18" fill="#29223c"/>
-   <rect x="96" y="120" width="28" height="8" fill="#29223c"/>
-  `,
-
-  mischievous:`
-   <path d="M74 91 L96 98 M124 98 L146 91" stroke="#29223c" stroke-width="7" stroke-linecap="round"/>
-   <circle cx="86" cy="101" r="5" fill="#29223c"/>
-   <circle cx="134" cy="101" r="5" fill="#29223c"/>
-   <path d="M94 122 Q120 143 137 115" fill="none" stroke="#29223c" stroke-width="5" stroke-linecap="round"/>
-  `
+ const images={
+  classic:"./ghost-classic.webp",
+  playful:"./ghost-playful.webp",
+  neon:"./ghost-neon.webp",
+  sleepy:"./ghost-sleepy.webp",
+  pixel:"./ghost-pixel.webp",
+  mischievous:"./ghost-mischievous.webp"
  };
 
- const body=style==="pixel"
- ?`
-  <path d="M55 170 V95 H70 V65 H90 V48 H130 V65 H150 V95 H165 V170 H145 V155 H125 V170 H105 V155 H85 V170 Z"
-  fill="${color}" stroke="#29223c" stroke-width="4" stroke-linejoin="round"/>
- `
- :`
-  <path d="M48 174 C48 145 52 95 67 72 C78 55 94 48 110 48 C126 48 142 55 153 72 C168 95 172 145 172 174 L151 158 L130 174 L110 158 L90 174 L69 158 Z"
-  fill="${color}" stroke="${style==="neon"?"#fff":"#29223c"}" stroke-width="${style==="neon"?3:4}" stroke-linejoin="round"/>
- `;
-
- const glow=style==="neon"
- ?`<defs><filter id="g"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`
- :"";
-
- const filter=style==="neon"?'filter="url(#g)"':"";
-
- const svg=`
- <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 220">
-  ${glow}
-  <g ${filter}>
-   ${body}
-   ${faces[style]||faces.classic}
-  </g>
- </svg>`;
-
- return "data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);
+ return images[style]||images.classic;
 }
 
 function updateGhostPreview(){
