@@ -11,6 +11,8 @@ const GHOST_KEY="ghosttab_appearance_v1";
 const defaults=["یادگیری","طراحی","سرگرمی","ابزارها","مطالعه","شخصی"];
 let items=[],cats=[...defaults];
 let currentGhostMood="home";
+let reminderTimer=null;
+let reminderTarget=null;
 
 const $=id=>document.getElementById(id);
 const fa=n=>new Intl.NumberFormat("fa-IR").format(n);
@@ -22,7 +24,7 @@ function toast(t){
  el.textContent=t;
  el.classList.add("show");
  clearTimeout(toast.timer);
- toast.timer=setTimeout(()=>el.classList.remove("show"),2200);
+ toast.timer=setTimeout(()=>el.classList.remove("show"),3000);
 }
 
 function setTheme(theme){
@@ -201,7 +203,7 @@ function initPinStyles(){
    border:1px solid var(--accent,#a984ff);
    box-shadow:0 0 0 1px color-mix(in srgb,var(--accent,#a984ff) 18%,transparent);
   }
-  .pin-button{
+  .pin-button,.reminder-button{
    border:1px solid var(--border,rgba(255,255,255,.14));
    background:transparent;
    color:inherit;
@@ -216,7 +218,7 @@ function initPinStyles(){
    border-color:#a984ff;
    color:#cbb6ff;
   }
-  .pinned-label{
+  .pinned-label,.reminder-label{
    display:inline-block;
    margin:0 0 8px 6px;
    padding:3px 8px;
@@ -225,8 +227,225 @@ function initPinStyles(){
    color:#cbb6ff;
    font-size:11px;
   }
+  .reminder-overlay{
+   position:fixed;inset:0;z-index:10000;
+   display:none;align-items:center;justify-content:center;
+   padding:18px;background:rgba(0,0,0,.7);
+  }
+  .reminder-overlay.open{display:flex}
+  .reminder-box{
+   width:min(100%,390px);padding:24px;
+   border:1px solid #ffffff22;border-radius:20px;
+   background:#171525;color:#fff;
+   box-shadow:0 20px 70px #0008;
+   font-family:inherit;
+  }
+  .reminder-box h3{margin:0 0 8px;font-size:20px}
+  .reminder-box p{font-size:13px;line-height:1.8;color:#c5bfd7}
+  .reminder-box input{
+   width:100%;box-sizing:border-box;padding:12px;
+   margin:10px 0 16px;border:1px solid #ffffff30;
+   border-radius:10px;background:#24203a;color:#fff;
+   font:inherit;direction:ltr;
+  }
+  .reminder-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .reminder-actions button{
+   flex:1;padding:11px;border:0;border-radius:10px;
+   font:inherit;cursor:pointer;
+  }
+  .reminder-save{background:#a984ff;color:#160f25}
+  .reminder-cancel{background:#ffffff18;color:#fff}
+  .reminder-remove{background:#6e283d;color:#fff}
+  body[data-theme="light"] .reminder-box{
+   background:#fff;color:#29223c;border-color:#ded5fb;
+  }
+  body[data-theme="light"] .reminder-box p{color:#665d79}
+  body[data-theme="light"] .reminder-box input{
+   background:#f1edff;color:#29223c;border-color:#ded5fb;
+  }
  `;
  document.head.appendChild(style);
+}
+
+/* Reminders */
+
+function localDateTimeValue(timestamp){
+ const d=new Date(timestamp);
+ const pad=n=>String(n).padStart(2,"0");
+ return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function initReminderModal(){
+ if($("reminder-overlay"))return;
+
+ const overlay=document.createElement("div");
+ overlay.id="reminder-overlay";
+ overlay.className="reminder-overlay";
+ overlay.innerHTML=`
+  <div class="reminder-box" role="dialog" aria-modal="true" aria-labelledby="reminder-title">
+   <h3 id="reminder-title">⏰ یادآور لینک</h3>
+   <p id="reminder-description">زمانی را برای یادآوری انتخاب کن.</p>
+   <label for="reminder-date">تاریخ و ساعت</label>
+   <input id="reminder-date" type="datetime-local">
+   <div class="reminder-actions">
+    <button type="button" class="reminder-save" id="reminder-save">ذخیره یادآور</button>
+    <button type="button" class="reminder-cancel" id="reminder-cancel">انصراف</button>
+    <button type="button" class="reminder-remove" id="reminder-remove">حذف یادآور</button>
+   </div>
+  </div>
+ `;
+ document.body.appendChild(overlay);
+
+ $("reminder-cancel").addEventListener("click",closeReminderModal);
+ overlay.addEventListener("click",e=>{
+  if(e.target===overlay)closeReminderModal();
+ });
+
+ $("reminder-save").addEventListener("click",saveReminderFromModal);
+ $("reminder-remove").addEventListener("click",removeReminderFromModal);
+
+ document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&overlay.classList.contains("open")){
+   closeReminderModal();
+  }
+ });
+}
+
+function openReminderModal(id){
+ const item=items.find(x=>x.id===id);
+ if(!item)return;
+
+ reminderTarget=id;
+ initReminderModal();
+
+ $("reminder-description").textContent=`برای «${item.title}» یک زمان یادآوری انتخاب کن.`;
+ $("reminder-date").min=localDateTimeValue(Date.now()+60000);
+ $("reminder-date").value=item.reminderAt&&!item.reminderSent
+  ?localDateTimeValue(item.reminderAt)
+  :localDateTimeValue(Date.now()+3600000);
+
+ $("reminder-remove").style.display=item.reminderAt?"block":"none";
+ $("reminder-overlay").classList.add("open");
+}
+
+function closeReminderModal(){
+ const overlay=$("reminder-overlay");
+ if(overlay)overlay.classList.remove("open");
+ reminderTarget=null;
+}
+
+async function requestNotificationPermission(){
+ if(!("Notification"in window))return "unsupported";
+ if(Notification.permission==="granted")return "granted";
+ if(Notification.permission==="denied")return "denied";
+
+ try{return await Notification.requestPermission();}
+ catch{return "denied";}
+}
+
+async function saveReminderFromModal(){
+ const item=items.find(x=>x.id===reminderTarget);
+ if(!item)return;
+
+ const value=$("reminder-date").value;
+ const timestamp=new Date(value).getTime();
+
+ if(!value||!Number.isFinite(timestamp)||timestamp<=Date.now()){
+  toast("یک تاریخ و ساعت معتبر در آینده انتخاب کن");
+  return;
+ }
+
+ item.reminderAt=timestamp;
+ item.reminderSent=false;
+
+ const permission=await requestNotificationPermission();
+
+ save();
+ closeReminderModal();
+
+ if(permission==="granted"){
+  toast("یادآور ذخیره شد و اعلان فعال است");
+ }else if(permission==="unsupported"){
+  toast("یادآور ذخیره شد؛ مرورگر از اعلان پشتیبانی نمی‌کند");
+ }else{
+  toast("یادآور ذخیره شد؛ اجازه اعلان داده نشده است");
+ }
+
+ checkReminders();
+}
+
+function removeReminderFromModal(){
+ const item=items.find(x=>x.id===reminderTarget);
+ if(item){
+  delete item.reminderAt;
+  delete item.reminderSent;
+  save();
+  toast("یادآور حذف شد");
+ }
+ closeReminderModal();
+}
+
+async function sendReminderNotification(item){
+ const title="یادآور GhostTab";
+ const options={
+  body:`زمان بازکردن لینک «${item.title}» رسیده است.`,
+  icon:"./icon.svg",
+  tag:"ghosttab-reminder-"+item.id,
+  data:{url:item.url}
+ };
+
+ try{
+  if("serviceWorker"in navigator){
+   const registration=await navigator.serviceWorker.getRegistration();
+   if(registration&&registration.showNotification){
+    await registration.showNotification(title,options);
+    return true;
+   }
+  }
+
+  if("Notification"in window&&Notification.permission==="granted"){
+   const notification=new Notification(title,options);
+   notification.onclick=()=>{
+    window.focus();
+    if(item.url)window.open(item.url,"_blank","noopener");
+    notification.close();
+   };
+   return true;
+  }
+ }catch{}
+
+ return false;
+}
+
+async function checkReminders(){
+ const now=Date.now();
+ const due=items.filter(x=>
+  x.reminderAt&&!x.reminderSent&&Number(x.reminderAt)<=now
+ );
+
+ for(const item of due){
+  item.reminderSent=true;
+  const sent=await sendReminderNotification(item);
+
+  if(!sent){
+   toast("یادآور: "+item.title);
+  }
+ }
+
+ if(due.length){
+  try{localStorage.setItem(KEY,JSON.stringify(items));}catch{}
+  render();
+ }
+}
+
+function initReminderSystem(){
+ initReminderModal();
+ if(reminderTimer)clearInterval(reminderTimer);
+ checkReminders();
+ reminderTimer=setInterval(checkReminders,15000);
+ document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden)checkReminders();
+ });
 }
 
 /* Load saved data */
@@ -286,8 +505,13 @@ function hostOf(url){
 /* Link cards */
 
 function card(x){
+ const reminderLabel=x.reminderAt
+  ?(x.reminderSent?"یادآور انجام شد":"⏰ "+new Date(x.reminderAt).toLocaleString("fa-IR"))
+  :"";
+
  return `<article class="card ${x.pinned?"is-pinned":""}">
   ${x.pinned?'<span class="pinned-label">📌 سنجاق‌شده</span>':""}
+  ${reminderLabel?`<span class="reminder-label">${esc(reminderLabel)}</span>`:""}
   <button class="star ${x.favorite?"is-favorite":""}" data-fav="${esc(x.id)}" aria-label="علاقه‌مندی">${x.favorite?"★":"☆"}</button>
   <div class="card-title-row"><span class="link-mark">↗</span><b>${esc(x.title)}</b></div>
   <small class="host" dir="ltr">${esc(hostOf(x.url))}</small>
@@ -296,6 +520,7 @@ function card(x){
   <span class="tag">${esc(x.category)}</span>
   <div class="card-actions">
    <button class="pin-button ${x.pinned?"is-pinned":""}" data-pin="${esc(x.id)}">${x.pinned?"📌 برداشتن سنجاق":"📍 پین کردن"}</button>
+   <button class="reminder-button" data-reminder="${esc(x.id)}">${x.reminderAt?"⏰ تغییر یادآور":"⏰ یادآوری"}</button>
    <button data-open="${esc(x.id)}">باز کردن ↗</button>
    <button data-edit="${esc(x.id)}">ویرایش</button>
    <button data-del="${esc(x.id)}">حذف</button>
@@ -347,9 +572,7 @@ function render(){
  else filtered.sort((a,b)=>pinnedFirst(a,b)||b.createdAt-a.createdAt);
 
  grid("all",filtered);
-
- const favorites=items.filter(x=>x.favorite).sort(pinnedFirst);
- grid("favorite-list",favorites);
+ grid("favorite-list",items.filter(x=>x.favorite).sort(pinnedFirst));
 
  $("empty-links").hidden=filtered.length!==0;
  $("empty-favorites").hidden=items.some(x=>x.favorite);
@@ -466,7 +689,13 @@ document.addEventListener("click",e=>{
   return;
  }
 
- let b=e.target.closest("[data-pin]");
+ let b=e.target.closest("[data-reminder]");
+ if(b){
+  openReminderModal(b.dataset.reminder);
+  return;
+ }
+
+ b=e.target.closest("[data-pin]");
  if(b){
   const x=items.find(a=>a.id==b.dataset.pin);
   if(x){
@@ -684,6 +913,7 @@ $("import").addEventListener("change",async e=>{
 
 load();
 initPinStyles();
+initReminderSystem();
 render();
 initGhostSettings();
 refreshGhostMood();
