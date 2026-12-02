@@ -11,6 +11,14 @@ const translations = {
 "علاقه‌مندی‌ها":"Favorites",
 "دسته‌بندی‌ها":"Categories",
 "تنظیمات":"Settings",
+
+"یادگیری":"Learning",
+"طراحی":"Design",
+"سرگرمی":"Entertainment",
+"ابزارها":"Tools",
+"مطالعه":"Study",
+"شخصی":"Personal",
+
 "فضای شخصی لینک‌های تو":"Your personal link space",
 "فضای شخصی / خانه":"Workspace / Home",
 "فضای شخصی / همه لینک‌ها":"Workspace / All links",
@@ -25,7 +33,6 @@ const translations = {
 "ذخیره لینک جدید":"Save a new link",
 "تازه‌های مجموعه تو":"Recently added",
 "مشاهده همه ←":"View all ←",
-"همه لینک‌ها":"All links",
 "عنوان":"Title",
 "آدرس لینک":"Link URL",
 "دسته‌بندی":"Category",
