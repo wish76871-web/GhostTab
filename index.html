@@ -21,6 +21,8 @@
     .card-tags .tag{font-size:.76em}
     .backdrop{overscroll-behavior:contain}
     body[data-theme="light"] .favorite-toggle{background:#f1edff;border-color:#ded5fb;color:#29223c!important}
+    .language-panel select{width:100%;max-width:300px;min-height:44px;padding:10px;border-radius:10px;border:1px solid #ffffff24;background:#24203a;color:inherit;font:inherit;cursor:pointer}
+    body[data-theme="light"] .language-panel select{background:#f1edff;color:#29223c;border-color:#ded5fb}
   </style>
 </head>
 <body data-theme="violet">
@@ -81,6 +83,21 @@
     <section id="settings" class="page">
       <div class="section-heading page-heading"><div><small class="eyebrow">PREFERENCES</small><h1>تنظیمات</h1></div></div>
       <div class="settings">
+
+        <article class="language-panel">
+          <div class="setting-heading">
+            <span class="setting-icon">文</span>
+            <div>
+              <b>زبان سایت</b>
+              <p>زبان مورد علاقه‌ات را انتخاب کن.</p>
+            </div>
+          </div>
+          <select id="language-select" aria-label="انتخاب زبان سایت">
+            <option value="fa">فارسی</option>
+            <option value="en">English</option>
+          </select>
+        </article>
+
         <article class="theme-panel">
           <div class="setting-heading"><span class="setting-icon">◈</span><div><b>ظاهر برنامه</b><p>تم مورد علاقه‌ات را انتخاب کن. انتخابت ذخیره می‌شود.</p></div></div>
           <div class="theme-options">
@@ -122,5 +139,6 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="app.js"></script>
+<script src="language.js"></script>
 </body>
 </html>
