@@ -2064,6 +2064,318 @@ document.addEventListener("click",e=>{
  }
 });
 
+
+/* ================= GHOSTTAB SUBTITLE SYSTEM ================= */
+
+let ghostSubtitleCleanup = null;
+
+(()=>{
+"use strict";
+
+const subtitleStyle = document.createElement("style");
+subtitleStyle.textContent = `
+.video-player{position:relative}
+.ghost-subtitle-overlay{
+ position:absolute;left:4%;right:4%;bottom:55px;
+ z-index:20;display:flex;flex-direction:column;
+ align-items:center;gap:5px;pointer-events:none;
+ text-align:center;
+}
+.ghost-subtitle-line{
+ color:white;background:rgba(0,0,0,.72);
+ padding:5px 12px;border-radius:6px;
+ font-size:22px;line-height:1.5;
+ white-space:pre-wrap;overflow-wrap:anywhere;
+ text-shadow:0 1px 3px #000;
+}
+.ghost-subtitle-panel{
+ margin:12px 0;padding:14px;
+ border:1px solid var(--border-color,#8885);
+ border-radius:12px;background:var(--card-bg,#8881);
+ display:grid;gap:10px;font-size:13px;
+}
+.ghost-subtitle-panel input,
+.ghost-subtitle-panel select{
+ max-width:100%;padding:9px;border-radius:8px;
+ border:1px solid #8888;background:var(--input-bg,#8881);
+ color:inherit;font:inherit;
+}
+.ghost-subtitle-panel button{
+ padding:9px 13px;border:0;border-radius:8px;
+ cursor:pointer;font:inherit;
+}
+.ghost-subtitle-row{
+ display:flex;flex-wrap:wrap;gap:8px;align-items:center;
+}
+.ghost-subtitle-panel label{display:grid;gap:5px}
+`;
+
+document.head.appendChild(subtitleStyle);
+
+function parseSubtitleTime(value){
+ const p=value.trim().replace(",",".").split(":");
+ if(p.length!==3)return 0;
+ return Number(p[0])*3600+Number(p[1])*60+Number(p[2]);
+}
+
+function parseSubtitleFile(source){
+ source=source.replace(/^\uFEFF/,"").replace(/\r/g,"");
+ const blocks=source.split(/\n\s*\n/);
+ const result=[];
+
+ for(const block of blocks){
+  const lines=block.split("\n").map(x=>x.trim()).filter(Boolean);
+  const index=lines.findIndex(x=>x.includes("-->"));
+  if(index<0)continue;
+
+  const times=lines[index].split("-->");
+  if(times.length<2)continue;
+
+  const start=parseSubtitleTime(times[0].split(/\s+/)[0]);
+  const end=parseSubtitleTime(times[1].split(/\s+/)[0]);
+  const text=lines.slice(index+1).join("\n")
+   .replace(/<[^>]*>/g,"")
+   .replace(/&nbsp;/g," ");
+
+  if(end>start&&text){
+   result.push({start,end,text});
+  }
+ }
+ return result.sort((a,b)=>a.start-b.start);
+}
+
+function getSubtitleAt(track,time,offset){
+ if(!Array.isArray(track))return "";
+ const t=time+offset;
+ const item=track.find(x=>t>=x.start&&t<=x.end);
+ return item?.text||"";
+}
+
+function saveSubtitleData(){
+ if(!activeVideoRecord)return;
+
+ const updated={
+  ...activeVideoRecord,
+  subtitles:ghostSubtitleTracks,
+  subtitleSettings:ghostSubtitleSettings
+ };
+
+ activeVideoRecord=updated;
+ saveVideoRecord(updated).catch(()=>toast("ذخیره تنظیمات زیرنویس انجام نشد"));
+}
+
+let ghostSubtitleTracks=[null,null];
+let ghostSubtitleSettings={
+ size:22,
+ color:"#ffffff",
+ offset:0,
+ enabled:true
+};
+
+function renderSubtitleLines(){
+ if(!activeVideoMedia||!ghostSubtitleOverlay)return;
+
+ if(!ghostSubtitleSettings.enabled){
+  ghostSubtitleOverlay.replaceChildren();
+  return;
+ }
+
+ const time=activeVideoMedia.currentTime;
+ ghostSubtitleOverlay.replaceChildren();
+
+ ghostSubtitleTracks.forEach(track=>{
+  if(!track)return;
+
+  const text=getSubtitleAt(track.cues,time,ghostSubtitleSettings.offset);
+  if(!text)return;
+
+  const line=document.createElement("div");
+  line.className="ghost-subtitle-line";
+  line.textContent=text;
+  line.style.fontSize=ghostSubtitleSettings.size+"px";
+  line.style.color=ghostSubtitleSettings.color;
+  ghostSubtitleOverlay.appendChild(line);
+ });
+}
+
+let ghostSubtitleOverlay=null;
+let ghostSubtitlePanel=null;
+
+function setupGhostSubtitles(video,media,area){
+ if(ghostSubtitleCleanup)ghostSubtitleCleanup();
+
+ ghostSubtitleTracks=Array.isArray(video.subtitles)
+  ?video.subtitles:[null,null];
+
+ ghostSubtitleSettings={
+  size:22,
+  color:"#ffffff",
+  offset:0,
+  enabled:true,
+  ...(video.subtitleSettings||{})
+ };
+
+ const player=media.parentElement;
+ if(!player)return;
+
+ ghostSubtitleOverlay=document.createElement("div");
+ ghostSubtitleOverlay.className="ghost-subtitle-overlay";
+ player.appendChild(ghostSubtitleOverlay);
+
+ ghostSubtitlePanel=document.createElement("div");
+ ghostSubtitlePanel.className="ghost-subtitle-panel";
+
+ ghostSubtitlePanel.innerHTML=`
+  <strong>تنظیمات زیرنویس GhostTab</strong>
+
+  <label>
+   زیرنویس اول
+   <input type="file" id="ghost-sub-file-1" accept=".srt,.vtt">
+  </label>
+
+  <label>
+   زیرنویس دوم
+   <input type="file" id="ghost-sub-file-2" accept=".srt,.vtt">
+  </label>
+
+  <div class="ghost-subtitle-row">
+   <label>
+    اندازه نوشته
+    <input id="ghost-sub-size" type="number" min="12" max="48">
+   </label>
+
+   <label>
+    رنگ نوشته
+    <input id="ghost-sub-color" type="color">
+   </label>
+  </div>
+
+  <label>
+   هماهنگی زمانی (ثانیه)
+   <input id="ghost-sub-offset" type="number" step="0.1">
+  </label>
+
+  <label>
+   نمایش زیرنویس
+   <select id="ghost-sub-enabled">
+    <option value="yes">روشن</option>
+    <option value="no">خاموش</option>
+   </select>
+  </label>
+
+  <div class="ghost-subtitle-row">
+   <button type="button" id="ghost-sub-clear">حذف زیرنویس‌ها</button>
+   <span id="ghost-sub-status"></span>
+  </div>
+ `;
+
+ area.appendChild(ghostSubtitlePanel);
+
+ const $sub=id=>ghostSubtitlePanel.querySelector("#"+id);
+
+ $sub("ghost-sub-size").value=ghostSubtitleSettings.size;
+ $sub("ghost-sub-color").value=ghostSubtitleSettings.color;
+ $sub("ghost-sub-offset").value=ghostSubtitleSettings.offset;
+ $sub("ghost-sub-enabled").value=ghostSubtitleSettings.enabled?"yes":"no";
+
+ function updateSettings(){
+  ghostSubtitleSettings.size=Math.max(12,Math.min(48,
+   Number($sub("ghost-sub-size").value)||22));
+
+  ghostSubtitleSettings.color=$sub("ghost-sub-color").value;
+  ghostSubtitleSettings.offset=Number($sub("ghost-sub-offset").value)||0;
+  ghostSubtitleSettings.enabled=$sub("ghost-sub-enabled").value==="yes";
+
+  saveSubtitleData();
+  renderSubtitleLines();
+ }
+
+ ["ghost-sub-size","ghost-sub-color","ghost-sub-offset","ghost-sub-enabled"]
+ .forEach(id=>{
+  $sub(id).addEventListener("change",updateSettings);
+ });
+
+ async function loadTrack(input,index){
+  const file=input.files?.[0];
+  if(!file)return;
+
+  if(file.size>5*1024*1024){
+   toast("حجم فایل زیرنویس باید کمتر از ۵ مگابایت باشد");
+   input.value="";
+   return;
+  }
+
+  try{
+   const source=await file.text();
+   const cues=parseSubtitleFile(source);
+
+   if(!cues.length){
+    toast("فایل زیرنویس معتبر نیست");
+    return;
+   }
+
+   ghostSubtitleTracks[index]={
+    name:file.name,
+    language:index===0?"اول":"دوم",
+    cues
+   };
+
+   saveSubtitleData();
+   renderSubtitleLines();
+
+   $sub("ghost-sub-status").textContent=
+    "زیرنویس "+(index+1)+" بارگذاری شد";
+
+  }catch{
+   toast("خواندن فایل زیرنویس ممکن نشد");
+  }
+ }
+
+ $sub("ghost-sub-file-1").addEventListener("change",e=>loadTrack(e.target,0));
+ $sub("ghost-sub-file-2").addEventListener("change",e=>loadTrack(e.target,1));
+
+ $sub("ghost-sub-clear").addEventListener("click",()=>{
+  ghostSubtitleTracks=[null,null];
+  saveSubtitleData();
+  renderSubtitleLines();
+  $sub("ghost-sub-status").textContent="زیرنویس‌ها حذف شدند";
+  $sub("ghost-sub-file-1").value="";
+  $sub("ghost-sub-file-2").value="";
+ });
+
+ const update=()=>renderSubtitleLines();
+ media.addEventListener("timeupdate",update);
+ media.addEventListener("seeked",update);
+
+ ghostSubtitleCleanup=()=>{
+  media.removeEventListener("timeupdate",update);
+  media.removeEventListener("seeked",update);
+  ghostSubtitleOverlay?.remove();
+  ghostSubtitlePanel?.remove();
+  ghostSubtitleOverlay=null;
+  ghostSubtitlePanel=null;
+  ghostSubtitleCleanup=null;
+ };
+ renderSubtitleLines();
+}
+
+/* اتصال به پخش‌کننده فعلی GhostTab */
+
+const originalStartVideoPlayback=startVideoPlayback;
+startVideoPlayback=function(video,media,area){
+ originalStartVideoPlayback(video,media,area);
+ setupGhostSubtitles(video,media,area);
+};
+
+const originalStopActiveVideo=stopActiveVideo;
+stopActiveVideo=function(){
+ if(ghostSubtitleCleanup)ghostSubtitleCleanup();
+ originalStopActiveVideo();
+};
+
+})();
+ 
+/* ================= END GHOSTTAB SUBTITLE SYSTEM ================= */
 /* Start GhostTab */
 
 load();
