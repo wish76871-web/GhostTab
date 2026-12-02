@@ -81,7 +81,6 @@ function modal(x){
  $("modal").classList.add("open");
  $("modal").setAttribute("aria-hidden","false");
  document.body.style.overflow="hidden";
- setTimeout(()=>$("title").focus(),50);
 }
 function closeModal(){
  $("modal").classList.remove("open");
