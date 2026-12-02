@@ -1,13 +1,16 @@
+
 (()=>{
 "use strict";
 const KEY="ghosttab_items_v3", CAT_KEY="ghosttab_categories_v1", THEME_KEY="ghosttab_theme_v1";
 const DRAFT_KEY="ghosttab_form_draft_v1";
+const GHOST_KEY="ghosttab_appearance_v1";
 const defaults=["یادگیری","طراحی","سرگرمی","ابزارها","مطالعه","شخصی"];
 let items=[],cats=[...defaults];
 const $=id=>document.getElementById(id);
 const fa=n=>new Intl.NumberFormat("fa-IR").format(n);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(t){$("toast").textContent=t;$("toast").classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").classList.remove("show"),2200)}
+
 function setTheme(theme){
  const allowed=["violet","midnight","blue","green","light"],value=allowed.includes(theme)?theme:"violet";
  document.body.dataset.theme=value;
@@ -16,6 +19,88 @@ function setTheme(theme){
  const meta=document.querySelector('meta[name="theme-color"]');
  if(meta)meta.content=value==="light"?"#f2f4fa":value==="blue"?"#07101f":value==="green"?"#071410":value==="midnight"?"#050608":"#090b16";
 }
+
+/* Ghost appearance settings */
+function getGhostSettings(){
+ const defaults={style:"classic",color:"#a984ff",size:180};
+ try{
+  const saved=JSON.parse(localStorage.getItem(GHOST_KEY)||"null");
+  return saved&&typeof saved==="object"?{...defaults,...saved}:defaults;
+ }catch{return defaults}
+}
+
+function applyGhostSettings(){
+ const style=$("ghost-style");
+ const color=$("ghost-color");
+ const size=$("ghost-size");
+ const preview=$("ghost-preview-img");
+ if(!style||!color||!size||!preview)return;
+
+ const settings=getGhostSettings();
+ const allowed=["classic","playful","neon","sleepy","pixel","mischievous"];
+
+ style.value=allowed.includes(settings.style)?settings.style:"classic";
+ color.value=/^#[0-9a-f]{6}$/i.test(settings.color)?settings.color:"#a984ff";
+ size.value=Math.min(220,Math.max(80,Number(settings.size)||180));
+
+ updateGhostPreview();
+}
+
+function updateGhostPreview(){
+ const style=$("ghost-style");
+ const color=$("ghost-color");
+ const size=$("ghost-size");
+ const preview=$("ghost-preview-img");
+ if(!style||!color||!size||!preview)return;
+
+ const effects={
+  classic:"none",
+  playful:"rotate(-8deg)",
+  neon:"drop-shadow(0 0 12px currentColor)",
+  sleepy:"rotate(8deg) opacity(.8)",
+  pixel:"contrast(1.3)",
+  mischievous:"rotate(5deg) scaleX(-1)"
+ };
+
+ preview.style.width=Number(size.value)+"px";
+ preview.style.height=Number(size.value)+"px";
+ preview.style.color=color.value;
+ preview.style.filter=`drop-shadow(0 8px 22px ${color.value}88)`;
+ preview.style.transform=effects[style.value]||"none";
+ preview.dataset.style=style.value;
+}
+
+function saveGhostSettings(){
+ const style=$("ghost-style");
+ const color=$("ghost-color");
+ const size=$("ghost-size");
+ if(!style||!color||!size)return;
+
+ const settings={
+  style:style.value,
+  color:color.value,
+  size:Number(size.value)
+ };
+
+ try{
+  localStorage.setItem(GHOST_KEY,JSON.stringify(settings));
+ }catch{
+  toast("ذخیره تنظیمات روح ممکن نشد");
+ }
+ updateGhostPreview();
+}
+
+function initGhostSettings(){
+ ["ghost-style","ghost-color","ghost-size"].forEach(id=>{
+  const field=$(id);
+  if(field){
+   field.addEventListener("input",saveGhostSettings);
+   field.addEventListener("change",saveGhostSettings);
+  }
+ });
+ applyGhostSettings();
+}
+
 function load(){
  try{items=JSON.parse(localStorage.getItem(KEY)||"[]").map((x,i)=>({...x,id:x.id||String(Date.now()+i),title:x.title||x.name||"لینک",url:x.url||x.link||"",category:x.category||"شخصی",note:x.note||"",tags:Array.isArray(x.tags)?x.tags.join(", "):String(x.tags||""),favorite:!!(x.favorite||x.fav),createdAt:x.createdAt||Date.now()}))}
  catch{items=[];toast("خواندن اطلاعات قبلی ممکن نشد")}
@@ -177,6 +262,10 @@ $("import").addEventListener("change",async e=>{
  }catch{toast("فایل پشتیبان معتبر نیست")}
  e.target.value="";
 });
-load();render();
+
+load();
+render();
+initGhostSettings();
+
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 })();
