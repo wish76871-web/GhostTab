@@ -7,9 +7,10 @@ const CAT_KEY="ghosttab_categories_v1";
 const THEME_KEY="ghosttab_theme_v1";
 const DRAFT_KEY="ghosttab_form_draft_v1";
 const GHOST_KEY="ghosttab_appearance_v1";
+const COLLECTION_KEY="ghosttab_collections_v1";
 
 const defaults=["یادگیری","طراحی","سرگرمی","ابزارها","مطالعه","شخصی"];
-let items=[],cats=[...defaults];
+let items=[],cats=[...defaults],collections=[];
 let currentGhostMood="home";
 let reminderTimer=null;
 let reminderTarget=null;
@@ -203,66 +204,96 @@ function initPinStyles(){
    border:1px solid var(--accent,#a984ff);
    box-shadow:0 0 0 1px color-mix(in srgb,var(--accent,#a984ff) 18%,transparent);
   }
-  .pin-button,.reminder-button{
+  .pin-button,.reminder-button,.collection-button{
    border:1px solid var(--border,rgba(255,255,255,.14));
-   background:transparent;
-   color:inherit;
-   border-radius:9px;
-   padding:6px 10px;
-   cursor:pointer;
-   font:inherit;
-   font-size:12px;
+   background:transparent;color:inherit;border-radius:9px;
+   padding:6px 10px;cursor:pointer;font:inherit;font-size:12px;
   }
   .pin-button.is-pinned{
    background:rgba(169,132,255,.16);
-   border-color:#a984ff;
-   color:#cbb6ff;
+   border-color:#a984ff;color:#cbb6ff;
   }
-  .pinned-label,.reminder-label{
-   display:inline-block;
-   margin:0 0 8px 6px;
-   padding:3px 8px;
-   border-radius:20px;
-   background:rgba(169,132,255,.15);
-   color:#cbb6ff;
-   font-size:11px;
+  .pinned-label,.reminder-label,.collection-label{
+   display:inline-block;margin:0 0 8px 6px;padding:3px 8px;
+   border-radius:20px;background:rgba(169,132,255,.15);
+   color:#cbb6ff;font-size:11px;
   }
-  .reminder-overlay{
-   position:fixed;inset:0;z-index:10000;
-   display:none;align-items:center;justify-content:center;
-   padding:18px;background:rgba(0,0,0,.7);
+  .reminder-overlay,.collection-overlay{
+   position:fixed;inset:0;z-index:10000;display:none;
+   align-items:center;justify-content:center;padding:18px;
+   background:rgba(0,0,0,.7);
   }
-  .reminder-overlay.open{display:flex}
-  .reminder-box{
-   width:min(100%,390px);padding:24px;
-   border:1px solid #ffffff22;border-radius:20px;
-   background:#171525;color:#fff;
-   box-shadow:0 20px 70px #0008;
+  .reminder-overlay.open,.collection-overlay.open{display:flex}
+  .reminder-box,.collection-box{
+   width:min(100%,430px);max-height:85vh;overflow:auto;
+   padding:24px;border:1px solid #ffffff22;border-radius:20px;
+   background:#171525;color:#fff;box-shadow:0 20px 70px #0008;
    font-family:inherit;
   }
-  .reminder-box h3{margin:0 0 8px;font-size:20px}
-  .reminder-box p{font-size:13px;line-height:1.8;color:#c5bfd7}
-  .reminder-box input{
-   width:100%;box-sizing:border-box;padding:12px;
-   margin:10px 0 16px;border:1px solid #ffffff30;
-   border-radius:10px;background:#24203a;color:#fff;
-   font:inherit;direction:ltr;
+  .reminder-box h3,.collection-box h3{margin:0 0 8px;font-size:20px}
+  .reminder-box p,.collection-box p{
+   font-size:13px;line-height:1.8;color:#c5bfd7
   }
-  .reminder-actions{display:flex;gap:8px;flex-wrap:wrap}
-  .reminder-actions button{
-   flex:1;padding:11px;border:0;border-radius:10px;
-   font:inherit;cursor:pointer;
+  .reminder-box input,.collection-box input{
+   width:100%;box-sizing:border-box;padding:12px;margin:10px 0 16px;
+   border:1px solid #ffffff30;border-radius:10px;
+   background:#24203a;color:#fff;font:inherit;
   }
-  .reminder-save{background:#a984ff;color:#160f25}
-  .reminder-cancel{background:#ffffff18;color:#fff}
-  .reminder-remove{background:#6e283d;color:#fff}
-  body[data-theme="light"] .reminder-box{
-   background:#fff;color:#29223c;border-color:#ded5fb;
+  .reminder-box input{direction:ltr}
+  .reminder-actions,.collection-actions{
+   display:flex;gap:8px;flex-wrap:wrap;margin-top:12px
   }
-  body[data-theme="light"] .reminder-box p{color:#665d79}
-  body[data-theme="light"] .reminder-box input{
-   background:#f1edff;color:#29223c;border-color:#ded5fb;
+  .reminder-actions button,.collection-actions button,
+  .collection-row button,.collection-link button{
+   flex:1;padding:10px;border:0;border-radius:10px;
+   font:inherit;cursor:pointer
   }
+  .reminder-save,.collection-primary{background:#a984ff;color:#160f25}
+  .reminder-cancel,.collection-secondary{background:#ffffff18;color:#fff}
+  .reminder-remove,.collection-danger{background:#6e283d;color:#fff}
+  .collection-row,.collection-link{
+   display:flex;align-items:center;justify-content:space-between;
+   gap:10px;padding:12px;margin:8px 0;
+   border:1px solid #ffffff20;border-radius:12px;
+  }
+  .collection-row strong,.collection-link strong{
+   display:block;font-size:13px;overflow-wrap:anywhere
+  }
+  .collection-row small,.collection-link small{
+   display:block;margin-top:4px;color:#c5bfd7;font-size:11px
+  }
+  .collection-row>div:first-child,.collection-link>div:first-child{min-width:0;flex:1}
+  .collection-row .collection-actions{margin:0;flex:1}
+  .collection-row .collection-actions button{font-size:11px;padding:8px 5px}
+  .collection-check{
+   display:flex;align-items:center;gap:9px;padding:10px 4px;
+   font-size:13px;border-bottom:1px solid #ffffff12
+  }
+  .collection-check input{width:auto;margin:0;accent-color:#a984ff}
+  .collection-empty{
+   text-align:center;padding:22px 10px;color:#c5bfd7;font-size:13px
+  }
+  .collection-top{
+   display:flex;align-items:center;justify-content:space-between;gap:10px
+  }
+  .collection-top button{
+   border:0;background:#ffffff18;color:inherit;border-radius:9px;
+   padding:7px 12px;font:inherit;cursor:pointer
+  }
+  body[data-theme="light"] .reminder-box,
+  body[data-theme="light"] .collection-box{
+   background:#fff;color:#29223c;border-color:#ded5fb
+  }
+  body[data-theme="light"] .reminder-box p,
+  body[data-theme="light"] .collection-box p,
+  body[data-theme="light"] .collection-row small,
+  body[data-theme="light"] .collection-link small{color:#665d79}
+  body[data-theme="light"] .reminder-box input,
+  body[data-theme="light"] .collection-box input{
+   background:#f1edff;color:#29223c;border-color:#ded5fb
+  }
+  body[data-theme="light"] .collection-row,
+  body[data-theme="light"] .collection-link{border-color:#ded5fb}
  `;
  document.head.appendChild(style);
 }
@@ -305,9 +336,7 @@ function initReminderModal(){
  $("reminder-remove").addEventListener("click",removeReminderFromModal);
 
  document.addEventListener("keydown",e=>{
-  if(e.key==="Escape"&&overlay.classList.contains("open")){
-   closeReminderModal();
-  }
+  if(e.key==="Escape"&&overlay.classList.contains("open"))closeReminderModal();
  });
 }
 
@@ -338,7 +367,6 @@ async function requestNotificationPermission(){
  if(!("Notification"in window))return "unsupported";
  if(Notification.permission==="granted")return "granted";
  if(Notification.permission==="denied")return "denied";
-
  try{return await Notification.requestPermission();}
  catch{return "denied";}
 }
@@ -359,17 +387,12 @@ async function saveReminderFromModal(){
  item.reminderSent=false;
 
  const permission=await requestNotificationPermission();
-
  save();
  closeReminderModal();
 
- if(permission==="granted"){
-  toast("یادآور ذخیره شد و اعلان فعال است");
- }else if(permission==="unsupported"){
-  toast("یادآور ذخیره شد؛ مرورگر از اعلان پشتیبانی نمی‌کند");
- }else{
-  toast("یادآور ذخیره شد؛ اجازه اعلان داده نشده است");
- }
+ if(permission==="granted")toast("یادآور ذخیره شد و اعلان فعال است");
+ else if(permission==="unsupported")toast("یادآور ذخیره شد؛ مرورگر از اعلان پشتیبانی نمی‌کند");
+ else toast("یادآور ذخیره شد؛ اجازه اعلان داده نشده است");
 
  checkReminders();
 }
@@ -389,8 +412,7 @@ async function sendReminderNotification(item){
  const title="یادآور GhostTab";
  const options={
   body:`زمان بازکردن لینک «${item.title}» رسیده است.`,
-  icon:"./icon.svg",
-  tag:"ghosttab-reminder-"+item.id,
+  icon:"./icon.svg",tag:"ghosttab-reminder-"+item.id,
   data:{url:item.url}
  };
 
@@ -413,23 +435,17 @@ async function sendReminderNotification(item){
    return true;
   }
  }catch{}
-
  return false;
 }
 
 async function checkReminders(){
  const now=Date.now();
- const due=items.filter(x=>
-  x.reminderAt&&!x.reminderSent&&Number(x.reminderAt)<=now
- );
+ const due=items.filter(x=>x.reminderAt&&!x.reminderSent&&Number(x.reminderAt)<=now);
 
  for(const item of due){
   item.reminderSent=true;
   const sent=await sendReminderNotification(item);
-
-  if(!sent){
-   toast("یادآور: "+item.title);
-  }
+  if(!sent)toast("یادآور: "+item.title);
  }
 
  if(due.length){
@@ -448,6 +464,269 @@ function initReminderSystem(){
  });
 }
 
+/* Personal collections */
+
+function loadCollections(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(COLLECTION_KEY)||"[]");
+  collections=Array.isArray(saved)?saved.filter(x=>x&&x.id&&x.name).map(x=>({
+   id:String(x.id),name:String(x.name),createdAt:Number(x.createdAt)||Date.now()
+  })):[];
+ }catch{collections=[];}
+
+ items.forEach(item=>{
+  item.collections=Array.isArray(item.collections)
+   ?item.collections.map(String).filter(id=>collections.some(c=>c.id===id))
+   :[];
+ });
+}
+
+function saveCollections(){
+ try{
+  localStorage.setItem(COLLECTION_KEY,JSON.stringify(collections));
+  localStorage.setItem(KEY,JSON.stringify(items));
+ }catch{
+  toast("ذخیره مجموعه‌ها ممکن نشد");
+ }
+}
+
+function initCollectionUI(){
+ if($("collection-overlay"))return;
+
+ const overlay=document.createElement("div");
+ overlay.id="collection-overlay";
+ overlay.className="collection-overlay";
+ overlay.innerHTML=`
+  <div class="collection-box" role="dialog" aria-modal="true" aria-labelledby="collection-title">
+   <div class="collection-top">
+    <h3 id="collection-title">▣ مجموعه‌های من</h3>
+    <button type="button" id="collection-close">بستن ✕</button>
+   </div>
+   <div id="collection-content"></div>
+  </div>
+ `;
+ document.body.appendChild(overlay);
+
+ $("collection-close").addEventListener("click",closeCollectionUI);
+ overlay.addEventListener("click",e=>{
+  if(e.target===overlay)closeCollectionUI();
+ });
+}
+
+function openCollectionUI(){
+ initCollectionUI();
+ showCollectionManager();
+ $("collection-overlay").classList.add("open");
+}
+
+function closeCollectionUI(){
+ $("collection-overlay")?.classList.remove("open");
+}
+
+function showCollectionManager(){
+ const content=$("collection-content");
+ if(!content)return;
+
+ $("collection-title").textContent="▣ مجموعه‌های من";
+
+ content.innerHTML=`
+  <p>لینک‌هایت را در مجموعه‌های جداگانه مرتب کن.</p>
+  <input id="collection-new-name" maxlength="45" placeholder="نام مجموعه جدید...">
+  <div class="collection-actions">
+   <button type="button" class="collection-primary" id="collection-create">＋ ساخت مجموعه</button>
+  </div>
+  <div id="collection-list"></div>
+ `;
+
+ $("collection-create").addEventListener("click",createCollection);
+ $("collection-new-name").addEventListener("keydown",e=>{
+  if(e.key==="Enter")createCollection();
+ });
+
+ renderCollectionList();
+}
+
+function renderCollectionList(){
+ const list=$("collection-list");
+ if(!list)return;
+
+ if(!collections.length){
+  list.innerHTML='<div class="collection-empty">هنوز مجموعه‌ای نساخته‌ای.</div>';
+  return;
+ }
+
+ list.innerHTML=collections.map(c=>{
+  const count=items.filter(x=>(x.collections||[]).includes(c.id)).length;
+  return `
+   <div class="collection-row">
+    <div>
+     <strong>${esc(c.name)}</strong>
+     <small>${fa(count)} لینک</small>
+    </div>
+    <div class="collection-actions">
+     <button type="button" class="collection-primary" data-collection-open="${esc(c.id)}">باز کردن</button>
+     <button type="button" class="collection-secondary" data-collection-rename="${esc(c.id)}">تغییر نام</button>
+     <button type="button" class="collection-danger" data-collection-delete="${esc(c.id)}">حذف</button>
+    </div>
+   </div>
+  `;
+ }).join("");
+}
+
+function createCollection(){
+ const field=$("collection-new-name");
+ const name=field?.value.trim();
+ if(!name){toast("نام مجموعه را وارد کن");return;}
+
+ if(collections.some(c=>c.name.toLowerCase()===name.toLowerCase())){
+  toast("این نام قبلاً استفاده شده است");
+  return;
+ }
+
+ collections.push({id:"col_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),name,createdAt:Date.now()});
+ saveCollections();
+ showCollectionManager();
+ toast("مجموعه ساخته شد");
+}
+
+function renameCollection(id){
+ const collection=collections.find(c=>c.id===id);
+ if(!collection)return;
+
+ const name=prompt("نام جدید مجموعه:",collection.name);
+ if(name===null)return;
+ const clean=name.trim();
+
+ if(!clean){toast("نام مجموعه نمی‌تواند خالی باشد");return;}
+ if(collections.some(c=>c.id!==id&&c.name.toLowerCase()===clean.toLowerCase())){
+  toast("این نام قبلاً استفاده شده است");
+  return;
+ }
+
+ collection.name=clean;
+ saveCollections();
+ showCollectionManager();
+ toast("نام مجموعه تغییر کرد");
+}
+
+function deleteCollection(id){
+ const collection=collections.find(c=>c.id===id);
+ if(!collection)return;
+
+ if(!confirm(`مجموعه «${collection.name}» حذف شود؟ لینک‌های داخل آن حذف نمی‌شوند.`))return;
+
+ collections=collections.filter(c=>c.id!==id);
+ items.forEach(item=>{
+  item.collections=(item.collections||[]).filter(x=>x!==id);
+ });
+
+ saveCollections();
+ showCollectionManager();
+ toast("مجموعه حذف شد؛ لینک‌ها باقی ماندند");
+}
+
+function openCollectionDetails(id){
+ const collection=collections.find(c=>c.id===id);
+ if(!collection)return;
+
+ const content=$("collection-content");
+ const linked=items.filter(x=>(x.collections||[]).includes(id));
+
+ $("collection-title").textContent=collection.name;
+ content.innerHTML=`
+  <div class="collection-actions">
+   <button type="button" class="collection-secondary" id="collection-back">← بازگشت به مجموعه‌ها</button>
+  </div>
+  <p>${fa(linked.length)} لینک در این مجموعه</p>
+  <div id="collection-links"></div>
+ `;
+
+ $("collection-back").addEventListener("click",showCollectionManager);
+
+ const holder=$("collection-links");
+ if(!linked.length){
+  holder.innerHTML='<div class="collection-empty">این مجموعه هنوز لینکی ندارد. از دکمه «▣ مجموعه‌ها» روی کارت لینک‌ها استفاده کن.</div>';
+  return;
+ }
+
+ holder.innerHTML=linked.map(item=>`
+  <div class="collection-link">
+   <div>
+    <strong>${esc(item.title)}</strong>
+    <small dir="ltr">${esc(hostOf(item.url))}</small>
+   </div>
+   <button type="button" class="collection-danger" data-collection-remove="${esc(item.id)}" data-from-collection="${esc(id)}">برداشتن</button>
+  </div>
+ `).join("");
+}
+
+function openCollectionAssignment(itemId){
+ const item=items.find(x=>x.id===itemId);
+ if(!item)return;
+
+ initCollectionUI();
+ const content=$("collection-content");
+ $("collection-title").textContent="افزودن به مجموعه";
+
+ if(!collections.length){
+  content.innerHTML=`
+   <p>برای مرتب‌کردن این لینک، ابتدا یک مجموعه بساز.</p>
+   <input id="collection-new-name" maxlength="45" placeholder="نام مجموعه جدید...">
+   <div class="collection-actions">
+    <button type="button" class="collection-primary" id="collection-create">＋ ساخت مجموعه</button>
+    <button type="button" class="collection-secondary" id="collection-assignment-close">بستن</button>
+   </div>
+  `;
+  $("collection-create").addEventListener("click",()=>{
+   createCollection();
+   openCollectionAssignment(itemId);
+  });
+  $("collection-new-name").addEventListener("keydown",e=>{
+   if(e.key==="Enter")$("collection-create").click();
+  });
+  $("collection-assignment-close").addEventListener("click",closeCollectionUI);
+  $("collection-overlay").classList.add("open");
+  return;
+ }
+
+ content.innerHTML=`
+  <p>انتخاب کن این لینک در کدام مجموعه‌ها قرار بگیرد.</p>
+  <div id="collection-check-list"></div>
+  <div class="collection-actions">
+   <button type="button" class="collection-primary" id="collection-assignment-save">ذخیره انتخاب‌ها</button>
+   <button type="button" class="collection-secondary" id="collection-assignment-cancel">انصراف</button>
+  </div>
+ `;
+
+ $("collection-check-list").innerHTML=collections.map(c=>`
+  <label class="collection-check">
+   <input type="checkbox" value="${esc(c.id)}" ${item.collections.includes(c.id)?"checked":""}>
+   <span>${esc(c.name)}</span>
+  </label>
+ `).join("");
+
+ $("collection-assignment-save").addEventListener("click",()=>{
+  item.collections=[...$("collection-check-list").querySelectorAll("input:checked")].map(x=>x.value);
+  saveCollections();
+  save();
+  closeCollectionUI();
+  toast("مجموعه‌های لینک به‌روزرسانی شد");
+ });
+
+ $("collection-assignment-cancel").addEventListener("click",closeCollectionUI);
+ $("collection-overlay").classList.add("open");
+}
+
+function removeFromCollection(itemId,collectionId){
+ const item=items.find(x=>x.id===itemId);
+ if(!item)return;
+
+ item.collections=(item.collections||[]).filter(id=>id!==collectionId);
+ saveCollections();
+ openCollectionDetails(collectionId);
+ toast("لینک از مجموعه برداشته شد");
+}
+
 /* Load saved data */
 
 function load(){
@@ -462,7 +741,8 @@ function load(){
    tags:Array.isArray(x.tags)?x.tags.join(", "):String(x.tags||""),
    favorite:!!(x.favorite||x.fav),
    pinned:!!x.pinned,
-   createdAt:x.createdAt||Date.now()
+   createdAt:x.createdAt||Date.now(),
+   collections:Array.isArray(x.collections)?x.collections:[]
   }));
  }catch{
   items=[];
@@ -508,10 +788,12 @@ function card(x){
  const reminderLabel=x.reminderAt
   ?(x.reminderSent?"یادآور انجام شد":"⏰ "+new Date(x.reminderAt).toLocaleString("fa-IR"))
   :"";
+ const collectionCount=(x.collections||[]).length;
 
  return `<article class="card ${x.pinned?"is-pinned":""}">
   ${x.pinned?'<span class="pinned-label">📌 سنجاق‌شده</span>':""}
   ${reminderLabel?`<span class="reminder-label">${esc(reminderLabel)}</span>`:""}
+  ${collectionCount?`<span class="collection-label">▣ ${fa(collectionCount)} مجموعه</span>`:""}
   <button class="star ${x.favorite?"is-favorite":""}" data-fav="${esc(x.id)}" aria-label="علاقه‌مندی">${x.favorite?"★":"☆"}</button>
   <div class="card-title-row"><span class="link-mark">↗</span><b>${esc(x.title)}</b></div>
   <small class="host" dir="ltr">${esc(hostOf(x.url))}</small>
@@ -521,6 +803,7 @@ function card(x){
   <div class="card-actions">
    <button class="pin-button ${x.pinned?"is-pinned":""}" data-pin="${esc(x.id)}">${x.pinned?"📌 برداشتن سنجاق":"📍 پین کردن"}</button>
    <button class="reminder-button" data-reminder="${esc(x.id)}">${x.reminderAt?"⏰ تغییر یادآور":"⏰ یادآوری"}</button>
+   <button class="collection-button" data-collection-assign="${esc(x.id)}">▣ مجموعه‌ها</button>
    <button data-open="${esc(x.id)}">باز کردن ↗</button>
    <button data-edit="${esc(x.id)}">ویرایش</button>
    <button data-del="${esc(x.id)}">حذف</button>
@@ -706,13 +989,31 @@ document.addEventListener("click",e=>{
   return;
  }
 
+ b=e.target.closest("[data-collection-assign]");
+ if(b){
+  openCollectionAssignment(b.dataset.collectionAssign);
+  return;
+ }
+
+ b=e.target.closest("[data-collection-open]");
+ if(b){openCollectionDetails(b.dataset.collectionOpen);return;}
+
+ b=e.target.closest("[data-collection-rename]");
+ if(b){renameCollection(b.dataset.collectionRename);return;}
+
+ b=e.target.closest("[data-collection-delete]");
+ if(b){deleteCollection(b.dataset.collectionDelete);return;}
+
+ b=e.target.closest("[data-collection-remove]");
+ if(b){
+  removeFromCollection(b.dataset.collectionRemove,b.dataset.fromCollection);
+  return;
+ }
+
  b=e.target.closest("[data-fav]");
  if(b){
   const x=items.find(a=>a.id==b.dataset.fav);
-  if(x){
-   x.favorite=!x.favorite;
-   save();
-  }
+  if(x){x.favorite=!x.favorite;save();}
   return;
  }
 
@@ -727,17 +1028,12 @@ document.addEventListener("click",e=>{
  }
 
  b=e.target.closest("[data-edit]");
- if(b){
-  modal(items.find(a=>a.id==b.dataset.edit));
-  return;
- }
+ if(b){modal(items.find(a=>a.id==b.dataset.edit));return;}
 
  b=e.target.closest("[data-open]");
  if(b){
   const x=items.find(a=>a.id==b.dataset.open);
-  if(x){
-   window.open(/^https?:\/\//i.test(x.url)?x.url:"https://"+x.url,"_blank","noopener");
-  }
+  if(x)window.open(/^https?:\/\//i.test(x.url)?x.url:"https://"+x.url,"_blank","noopener");
   return;
  }
 
@@ -749,6 +1045,25 @@ document.addEventListener("click",e=>{
   refreshGhostMood();
  }
 });
+
+/* Collection button */
+
+function addCollectionShortcut(){
+ if($("ghost-collections-shortcut"))return;
+
+ const button=document.createElement("button");
+ button.id="ghost-collections-shortcut";
+ button.type="button";
+ button.textContent="▣ مجموعه‌های من";
+ button.style.cssText=`
+  position:fixed;bottom:22px;right:18px;z-index:900;
+  border:1px solid #a984ff;background:#211a35;color:#fff;
+  border-radius:14px;padding:12px 16px;font:inherit;
+  font-size:13px;cursor:pointer;box-shadow:0 6px 24px #0004;
+ `;
+ button.addEventListener("click",openCollectionUI);
+ document.body.appendChild(button);
+}
 
 /* Form events */
 
@@ -772,7 +1087,10 @@ $("modal").addEventListener("click",e=>{
 });
 
 document.addEventListener("keydown",e=>{
- if(e.key==="Escape"&&$("modal").classList.contains("open"))closeModal();
+ if(e.key==="Escape"){
+  if($("modal").classList.contains("open"))closeModal();
+  if($("collection-overlay")?.classList.contains("open"))closeCollectionUI();
+ }
 });
 
 $("form").addEventListener("input",saveFormDraft);
@@ -821,7 +1139,7 @@ $("form").addEventListener("submit",e=>{
   const old=items.find(x=>x.id==id);
   if(old)Object.assign(old,data);
  }else{
-  items.unshift({...data,id:String(Date.now()),createdAt:Date.now(),pinned:false});
+  items.unshift({...data,id:String(Date.now()),createdAt:Date.now(),pinned:false,collections:[]});
  }
 
  try{localStorage.removeItem(DRAFT_KEY);}catch{}
@@ -857,10 +1175,11 @@ $("addcat").addEventListener("click",()=>{
 $("export").addEventListener("click",()=>{
  const data={
   app:"GhostTab",
-  version:3,
+  version:4,
   exportedAt:new Date().toISOString(),
   items,
-  categories:cats
+  categories:cats,
+  collections
  };
 
  const a=document.createElement("a");
@@ -883,12 +1202,21 @@ $("import").addEventListener("change",async e=>{
   if(!Array.isArray(d.items))throw new Error("invalid");
 
   if(confirm("اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین شود؟")){
+   collections=Array.isArray(d.collections)?d.collections.filter(x=>x&&x.id&&x.name).map(x=>({
+    id:String(x.id),name:String(x.name),createdAt:Number(x.createdAt)||Date.now()
+   })):[ ];
+
    items=d.items.map((x,i)=>({
     ...x,
     id:x.id||String(Date.now()+i),
     favorite:!!(x.favorite||x.fav),
-    pinned:!!x.pinned
+    pinned:!!x.pinned,
+    collections:Array.isArray(x.collections)?x.collections.map(String):[]
    }));
+
+   items.forEach(x=>{
+    x.collections=x.collections.filter(id=>collections.some(c=>c.id===id));
+   });
 
    cats=[...new Set([
     ...defaults,
@@ -900,8 +1228,9 @@ $("import").addEventListener("change",async e=>{
    });
 
    persistCats();
+   saveCollections();
    save();
-   toast("بازیابی اطلاعات انجام شد");
+   toast("بازیابی اطلاعات و مجموعه‌ها انجام شد");
   }
  }catch{
   toast("فایل پشتیبان معتبر نیست");
@@ -912,8 +1241,11 @@ $("import").addEventListener("change",async e=>{
 /* Start GhostTab */
 
 load();
+loadCollections();
 initPinStyles();
 initReminderSystem();
+initCollectionUI();
+addCollectionShortcut();
 render();
 initGhostSettings();
 refreshGhostMood();
