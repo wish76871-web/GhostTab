@@ -28,9 +28,7 @@ function toast(t){
 function setTheme(theme){
  const allowed=["violet","midnight","blue","green","light"];
  const value=allowed.includes(theme)?theme:"violet";
-
  document.body.dataset.theme=value;
-
  try{localStorage.setItem(THEME_KEY,value)}catch{}
 
  document.querySelectorAll("[data-theme-choice]").forEach(b=>{
@@ -39,7 +37,6 @@ function setTheme(theme){
  });
 
  const meta=document.querySelector('meta[name="theme-color"]');
-
  if(meta){
   meta.content=value==="light"?"#f2f4fa":
    value==="blue"?"#07101f":
@@ -52,16 +49,11 @@ function setTheme(theme){
 
 function getGhostSettings(){
  const defaults={style:"classic",color:"#a984ff",size:180};
-
  try{
   const saved=JSON.parse(localStorage.getItem(GHOST_KEY)||"null");
   return saved&&typeof saved==="object"?{...defaults,...saved}:defaults;
- }catch{
-  return defaults;
- }
+ }catch{return defaults;}
 }
-
-/* GhostTab mascot images */
 
 function createGhostImage(style,color){
  const images={
@@ -72,7 +64,6 @@ function createGhostImage(style,color){
   pixel:"./ghost-pixel.webp",
   mischievous:"./ghost-mischievous.webp"
  };
-
  return images[style]||images.classic;
 }
 
@@ -80,15 +71,10 @@ function createGhostImage(style,color){
 
 function getMoodStyle(mood){
  const moods={
-  home:null,
-  happy:"playful",
-  search:"mischievous",
-  favorites:"playful",
-  categories:"pixel",
-  empty:"sleepy",
-  settings:"neon"
+  home:null,happy:"playful",search:"mischievous",
+  favorites:"playful",categories:"pixel",
+  empty:"sleepy",settings:"neon"
  };
-
  return moods[mood]??null;
 }
 
@@ -105,30 +91,17 @@ function refreshGhostMood(){
   setGhostMood(items.some(x=>x.favorite)?"favorites":"empty");
   return;
  }
-
- if(current==="categories"){
-  setGhostMood("categories");
-  return;
- }
-
- if(current==="settings"){
-  setGhostMood("settings");
-  return;
- }
+ if(current==="categories"){setGhostMood("categories");return;}
+ if(current==="settings"){setGhostMood("settings");return;}
 
  if(current==="links"){
   const q=($("search")?.value||"").trim().toLowerCase();
-
-  if(!q){
-   setGhostMood("home");
-   return;
-  }
+  if(!q){setGhostMood("home");return;}
 
   const hasResults=items.some(x=>
    [x.title,x.url,x.note,x.tags,x.category]
     .join(" ").toLowerCase().includes(q)
   );
-
   setGhostMood(hasResults?"search":"empty");
   return;
  }
@@ -140,11 +113,9 @@ function updateGhostPreview(){
  const style=$("ghost-style");
  const color=$("ghost-color");
  const size=$("ghost-size");
-
  if(!style||!color||!size)return;
 
  const allowed=["classic","playful","neon","sleepy","pixel","mischievous"];
-
  const settings={
   style:allowed.includes(style.value)?style.value:"classic",
   color:/^#[0-9a-f]{6}$/i.test(color.value)?color.value:"#a984ff",
@@ -153,33 +124,26 @@ function updateGhostPreview(){
 
  const src=createGhostImage(settings.style,settings.color);
 
- document.querySelectorAll(
-  "#ghost-preview-img, .brand img, .mobile-brand img"
- ).forEach(img=>{
+ document.querySelectorAll("#ghost-preview-img, .brand img, .mobile-brand img").forEach(img=>{
   img.src=src;
-
   img.style.filter=settings.style==="neon"
    ?`drop-shadow(0 0 12px ${settings.color})`
    :`drop-shadow(0 8px 18px ${settings.color}88)`;
  });
 
  const preview=$("ghost-preview-img");
-
  if(preview){
   preview.style.width=settings.size+"px";
   preview.style.height=settings.size+"px";
  }
 
  const hero=document.querySelector(".hero-art img");
-
  if(hero){
   const moodStyle=getMoodStyle(currentGhostMood)||settings.style;
   hero.src=createGhostImage(moodStyle,settings.color);
-
   hero.style.filter=moodStyle==="neon"
    ?`drop-shadow(0 0 12px ${settings.color})`
    :`drop-shadow(0 8px 18px ${settings.color}88)`;
-
   hero.style.transform=
    moodStyle==="playful"?"rotate(-8deg)":
    moodStyle==="mischievous"?"rotate(5deg)":
@@ -191,16 +155,13 @@ function applyGhostSettings(){
  const style=$("ghost-style");
  const color=$("ghost-color");
  const size=$("ghost-size");
-
  if(!style||!color||!size)return;
 
  const settings=getGhostSettings();
  const allowed=["classic","playful","neon","sleepy","pixel","mischievous"];
-
  style.value=allowed.includes(settings.style)?settings.style:"classic";
  color.value=/^#[0-9a-f]{6}$/i.test(settings.color)?settings.color:"#a984ff";
  size.value=Math.min(220,Math.max(80,Number(settings.size)||180));
-
  updateGhostPreview();
 }
 
@@ -208,35 +169,64 @@ function saveGhostSettings(){
  const style=$("ghost-style");
  const color=$("ghost-color");
  const size=$("ghost-size");
-
  if(!style||!color||!size)return;
 
- const settings={
-  style:style.value,
-  color:color.value,
-  size:Number(size.value)
- };
-
- try{
-  localStorage.setItem(GHOST_KEY,JSON.stringify(settings));
- }catch{
-  toast("ذخیره تنظیمات روح ممکن نشد");
- }
-
+ const settings={style:style.value,color:color.value,size:Number(size.value)};
+ try{localStorage.setItem(GHOST_KEY,JSON.stringify(settings));}
+ catch{toast("ذخیره تنظیمات روح ممکن نشد");}
  updateGhostPreview();
 }
 
 function initGhostSettings(){
  ["ghost-style","ghost-color","ghost-size"].forEach(id=>{
   const field=$(id);
-
   if(field){
    field.addEventListener("input",saveGhostSettings);
    field.addEventListener("change",saveGhostSettings);
   }
  });
-
  applyGhostSettings();
+}
+
+/* Pinned links styling */
+
+function initPinStyles(){
+ if($("ghost-pin-styles"))return;
+
+ const style=document.createElement("style");
+ style.id="ghost-pin-styles";
+ style.textContent=`
+  .card{position:relative}
+  .card.is-pinned{
+   border:1px solid var(--accent,#a984ff);
+   box-shadow:0 0 0 1px color-mix(in srgb,var(--accent,#a984ff) 18%,transparent);
+  }
+  .pin-button{
+   border:1px solid var(--border,rgba(255,255,255,.14));
+   background:transparent;
+   color:inherit;
+   border-radius:9px;
+   padding:6px 10px;
+   cursor:pointer;
+   font:inherit;
+   font-size:12px;
+  }
+  .pin-button.is-pinned{
+   background:rgba(169,132,255,.16);
+   border-color:#a984ff;
+   color:#cbb6ff;
+  }
+  .pinned-label{
+   display:inline-block;
+   margin:0 0 8px 6px;
+   padding:3px 8px;
+   border-radius:20px;
+   background:rgba(169,132,255,.15);
+   color:#cbb6ff;
+   font-size:11px;
+  }
+ `;
+ document.head.appendChild(style);
 }
 
 /* Load saved data */
@@ -252,6 +242,7 @@ function load(){
    note:x.note||"",
    tags:Array.isArray(x.tags)?x.tags.join(", "):String(x.tags||""),
    favorite:!!(x.favorite||x.fav),
+   pinned:!!x.pinned,
    createdAt:x.createdAt||Date.now()
   }));
  }catch{
@@ -261,7 +252,6 @@ function load(){
 
  try{
   const saved=JSON.parse(localStorage.getItem(CAT_KEY)||"null");
-
   if(Array.isArray(saved)){
    cats=[...new Set([...defaults,...saved.filter(x=>typeof x==="string")])];
   }
@@ -270,16 +260,12 @@ function load(){
  items.forEach(x=>{
   if(x.category&&!cats.includes(x.category))cats.push(x.category);
  });
-
  setTheme(localStorage.getItem(THEME_KEY)||"violet");
 }
 
 function persistCats(){
- try{
-  localStorage.setItem(CAT_KEY,JSON.stringify(cats));
- }catch{
-  toast("ذخیره دسته‌ها ممکن نشد");
- }
+ try{localStorage.setItem(CAT_KEY,JSON.stringify(cats));}
+ catch{toast("ذخیره دسته‌ها ممکن نشد");}
 }
 
 function save(){
@@ -293,17 +279,15 @@ function save(){
 }
 
 function hostOf(url){
- try{
-  return new URL(/^https?:\/\//i.test(url)?url:"https://"+url).hostname;
- }catch{
-  return url;
- }
+ try{return new URL(/^https?:\/\//i.test(url)?url:"https://"+url).hostname;}
+ catch{return url;}
 }
 
 /* Link cards */
 
 function card(x){
- return `<article class="card">
+ return `<article class="card ${x.pinned?"is-pinned":""}">
+  ${x.pinned?'<span class="pinned-label">📌 سنجاق‌شده</span>':""}
   <button class="star ${x.favorite?"is-favorite":""}" data-fav="${esc(x.id)}" aria-label="علاقه‌مندی">${x.favorite?"★":"☆"}</button>
   <div class="card-title-row"><span class="link-mark">↗</span><b>${esc(x.title)}</b></div>
   <small class="host" dir="ltr">${esc(hostOf(x.url))}</small>
@@ -311,6 +295,7 @@ function card(x){
   ${x.tags?`<div class="card-tags">${String(x.tags).split(",").map(t=>t.trim()).filter(Boolean).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}</div>`:""}
   <span class="tag">${esc(x.category)}</span>
   <div class="card-actions">
+   <button class="pin-button ${x.pinned?"is-pinned":""}" data-pin="${esc(x.id)}">${x.pinned?"📌 برداشتن سنجاق":"📍 پین کردن"}</button>
    <button data-open="${esc(x.id)}">باز کردن ↗</button>
    <button data-edit="${esc(x.id)}">ویرایش</button>
    <button data-del="${esc(x.id)}">حذف</button>
@@ -328,7 +313,6 @@ function renderCategorySelect(selected){
  if(!select)return;
 
  const previous=selected??select.value;
-
  select.replaceChildren(...cats.map(c=>{
   const option=document.createElement("option");
   option.value=c;
@@ -347,7 +331,9 @@ function render(){
  $("favs").textContent=fa(items.filter(x=>x.favorite).length);
  $("cats").textContent=fa(cats.length);
 
- grid("recent",[...items].sort((a,b)=>b.createdAt-a.createdAt).slice(0,4));
+ const pinnedFirst=(a,b)=>Number(!!b.pinned)-Number(!!a.pinned);
+
+ grid("recent",[...items].sort((a,b)=>pinnedFirst(a,b)||b.createdAt-a.createdAt).slice(0,4));
 
  const q=($("search").value||"").toLowerCase();
  const sort=$("sort").value;
@@ -356,12 +342,14 @@ function render(){
   [x.title,x.url,x.note,x.tags,x.category].join(" ").toLowerCase().includes(q)
  );
 
- if(sort==="oldest")filtered.sort((a,b)=>a.createdAt-b.createdAt);
- else if(sort==="az")filtered.sort((a,b)=>a.title.localeCompare(b.title,"fa"));
- else filtered.sort((a,b)=>b.createdAt-a.createdAt);
+ if(sort==="oldest")filtered.sort((a,b)=>pinnedFirst(a,b)||a.createdAt-b.createdAt);
+ else if(sort==="az")filtered.sort((a,b)=>pinnedFirst(a,b)||a.title.localeCompare(b.title,"fa"));
+ else filtered.sort((a,b)=>pinnedFirst(a,b)||b.createdAt-a.createdAt);
 
  grid("all",filtered);
- grid("favorite-list",items.filter(x=>x.favorite));
+
+ const favorites=items.filter(x=>x.favorite).sort(pinnedFirst);
+ grid("favorite-list",favorites);
 
  $("empty-links").hidden=filtered.length!==0;
  $("empty-favorites").hidden=items.some(x=>x.favorite);
@@ -380,11 +368,8 @@ function render(){
 /* Form draft */
 
 function readFormDraft(){
- try{
-  return JSON.parse(localStorage.getItem(DRAFT_KEY)||"null");
- }catch{
-  return null;
- }
+ try{return JSON.parse(localStorage.getItem(DRAFT_KEY)||"null");}
+ catch{return null;}
 }
 
 function saveFormDraft(){
@@ -398,10 +383,7 @@ function saveFormDraft(){
   note:$("note").value,
   favorite:$("favorite").checked
  };
-
- try{
-  localStorage.setItem(DRAFT_KEY,JSON.stringify(draft));
- }catch{}
+ try{localStorage.setItem(DRAFT_KEY,JSON.stringify(draft));}catch{}
 }
 
 function restoreFormDraft(){
@@ -412,37 +394,22 @@ function restoreFormDraft(){
   const field=$(id);
   if(!field.value&&typeof draft[id]==="string")field.value=draft[id];
  }
-
- if(draft.category&&cats.includes(draft.category)){
-  $("category").value=draft.category;
- }
-
- if(typeof draft.favorite==="boolean"){
-  $("favorite").checked=draft.favorite;
- }
+ if(draft.category&&cats.includes(draft.category))$("category").value=draft.category;
+ if(typeof draft.favorite==="boolean")$("favorite").checked=draft.favorite;
 }
 
 /* Navigation */
 
 function page(p){
- document.querySelectorAll(".page").forEach(x=>{
-  x.classList.toggle("active",x.id===p);
- });
-
- document.querySelectorAll("[data-page]").forEach(x=>{
-  x.classList.toggle("active",x.dataset.page===p);
- });
+ document.querySelectorAll(".page").forEach(x=>x.classList.toggle("active",x.id===p));
+ document.querySelectorAll("[data-page]").forEach(x=>x.classList.toggle("active",x.dataset.page===p));
 
  $("crumb").textContent="فضای شخصی / "+({
-  home:"خانه",
-  links:"همه لینک‌ها",
-  favorites:"علاقه‌مندی‌ها",
-  categories:"دسته‌بندی‌ها",
-  settings:"تنظیمات"
+  home:"خانه",links:"همه لینک‌ها",favorites:"علاقه‌مندی‌ها",
+  categories:"دسته‌بندی‌ها",settings:"تنظیمات"
  }[p]||"خانه");
 
  refreshGhostMood();
-
  window.scrollTo({top:0,behavior:"smooth"});
 }
 
@@ -457,7 +424,6 @@ function modal(x){
  }
 
  renderCategorySelect(x?.category||cats[0]);
-
  $("form").dataset.edit=x?.id||"";
  $("form-title").textContent=x?"ویرایش لینک":"ذخیره لینک جدید";
 
@@ -487,7 +453,6 @@ function closeModal(){
 
 document.addEventListener("click",e=>{
  const theme=e.target.closest("[data-theme-choice]");
-
  if(theme){
   setTheme(theme.dataset.themeChoice);
   toast("پوسته تغییر کرد");
@@ -495,15 +460,24 @@ document.addEventListener("click",e=>{
  }
 
  const p=e.target.closest("[data-page]");
-
  if(p){
   e.preventDefault();
   page(p.dataset.page);
   return;
  }
 
- let b=e.target.closest("[data-fav]");
+ let b=e.target.closest("[data-pin]");
+ if(b){
+  const x=items.find(a=>a.id==b.dataset.pin);
+  if(x){
+   x.pinned=!x.pinned;
+   save();
+   toast(x.pinned?"لینک پین شد و به بالای فهرست رفت":"سنجاق لینک برداشته شد");
+  }
+  return;
+ }
 
+ b=e.target.closest("[data-fav]");
  if(b){
   const x=items.find(a=>a.id==b.dataset.fav);
   if(x){
@@ -514,7 +488,6 @@ document.addEventListener("click",e=>{
  }
 
  b=e.target.closest("[data-del]");
-
  if(b){
   if(confirm("این لینک حذف شود؟")){
    items=items.filter(a=>a.id!=b.dataset.del);
@@ -525,29 +498,21 @@ document.addEventListener("click",e=>{
  }
 
  b=e.target.closest("[data-edit]");
-
  if(b){
   modal(items.find(a=>a.id==b.dataset.edit));
   return;
  }
 
  b=e.target.closest("[data-open]");
-
  if(b){
   const x=items.find(a=>a.id==b.dataset.open);
-
   if(x){
-   window.open(
-    /^https?:\/\//i.test(x.url)?x.url:"https://"+x.url,
-    "_blank",
-    "noopener"
-   );
+   window.open(/^https?:\/\//i.test(x.url)?x.url:"https://"+x.url,"_blank","noopener");
   }
   return;
  }
 
  b=e.target.closest("[data-cat]");
-
  if(b){
   page("links");
   $("search").value=b.dataset.cat;
@@ -578,9 +543,7 @@ $("modal").addEventListener("click",e=>{
 });
 
 document.addEventListener("keydown",e=>{
- if(e.key==="Escape"&&$("modal").classList.contains("open")){
-  closeModal();
- }
+ if(e.key==="Escape"&&$("modal").classList.contains("open"))closeModal();
 });
 
 $("form").addEventListener("input",saveFormDraft);
@@ -589,21 +552,16 @@ $("form").addEventListener("focusout",saveFormDraft);
 
 $("form").addEventListener("focusin",e=>{
  const field=e.target;
-
  if(!["title","url","tags","note"].includes(field.id)||field.value)return;
 
  const draft=readFormDraft();
-
- if(draft&&typeof draft[field.id]==="string"){
-  field.value=draft[field.id];
- }
+ if(draft&&typeof draft[field.id]==="string")field.value=draft[field.id];
 });
 
 $("form").addEventListener("submit",e=>{
  e.preventDefault();
 
  const id=e.currentTarget.dataset.edit;
-
  const data={
   title:$("title").value.trim(),
   url:$("url").value.trim(),
@@ -618,17 +576,11 @@ $("form").addEventListener("submit",e=>{
   return;
  }
 
- if(!/^https?:\/\//i.test(data.url)){
-  data.url="https://"+data.url;
- }
+ if(!/^https?:\/\//i.test(data.url))data.url="https://"+data.url;
 
  try{
   const parsed=new URL(data.url);
-
-  if(!["http:","https:"].includes(parsed.protocol)||!parsed.hostname){
-   throw new Error("url");
-  }
-
+  if(!["http:","https:"].includes(parsed.protocol)||!parsed.hostname)throw new Error("url");
   data.url=parsed.href;
  }catch{
   toast("آدرس لینک معتبر نیست");
@@ -640,12 +592,10 @@ $("form").addEventListener("submit",e=>{
   const old=items.find(x=>x.id==id);
   if(old)Object.assign(old,data);
  }else{
-  items.unshift({...data,id:String(Date.now()),createdAt:Date.now()});
+  items.unshift({...data,id:String(Date.now()),createdAt:Date.now(),pinned:false});
  }
 
- try{
-  localStorage.removeItem(DRAFT_KEY);
- }catch{}
+ try{localStorage.removeItem(DRAFT_KEY);}catch{}
 
  closeModal();
  save();
@@ -659,14 +609,12 @@ $("search").addEventListener("input",()=>{
  render();
  refreshGhostMood();
 });
-
 $("sort").addEventListener("change",render);
 
 /* Categories */
 
 $("addcat").addEventListener("click",()=>{
  const c=prompt("نام دسته‌بندی جدید:");
-
  if(c?.trim()&&!cats.includes(c.trim())){
   cats.push(c.trim());
   persistCats();
@@ -687,14 +635,10 @@ $("export").addEventListener("click",()=>{
  };
 
  const a=document.createElement("a");
- const u=URL.createObjectURL(
-  new Blob([JSON.stringify(data,null,2)],{type:"application/json"})
- );
-
+ const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
  a.href=u;
  a.download="GhostTab-backup.json";
  a.click();
-
  setTimeout(()=>URL.revokeObjectURL(u),1000);
  toast("فایل پشتیبان آماده شد");
 });
@@ -707,22 +651,20 @@ $("import").addEventListener("change",async e=>{
 
  try{
   const d=JSON.parse(await file.text());
-
   if(!Array.isArray(d.items))throw new Error("invalid");
 
   if(confirm("اطلاعات فعلی با اطلاعات فایل پشتیبان جایگزین شود؟")){
    items=d.items.map((x,i)=>({
     ...x,
     id:x.id||String(Date.now()+i),
-    favorite:!!(x.favorite||x.fav)
+    favorite:!!(x.favorite||x.fav),
+    pinned:!!x.pinned
    }));
 
-   cats=[
-    ...new Set([
-     ...defaults,
-     ...(Array.isArray(d.categories)?d.categories.filter(x=>typeof x==="string"):[])
-    ])
-   ];
+   cats=[...new Set([
+    ...defaults,
+    ...(Array.isArray(d.categories)?d.categories.filter(x=>typeof x==="string"):[ ])
+   ])];
 
    items.forEach(x=>{
     if(x.category&&!cats.includes(x.category))cats.push(x.category);
@@ -735,13 +677,13 @@ $("import").addEventListener("change",async e=>{
  }catch{
   toast("فایل پشتیبان معتبر نیست");
  }
-
  e.target.value="";
 });
 
 /* Start GhostTab */
 
 load();
+initPinStyles();
 render();
 initGhostSettings();
 refreshGhostMood();
