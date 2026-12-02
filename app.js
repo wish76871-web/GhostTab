@@ -1,4 +1,3 @@
-
 (()=>{
 "use strict";
 
@@ -867,9 +866,8 @@ function clearHistory(){
  saveHistory();
  renderHistory();
  toast("تاریخچه پاک شد");
-}
-
-/* Load saved data */
+  }
+ /* Load saved data */
 
 function load(){
  try{
@@ -1431,6 +1429,468 @@ $("import").addEventListener("change",async e=>{
  e.target.value="";
 });
 
+/* ================================
+   GhostTab Video Library
+================================ */
+
+const VIDEO_DB_NAME="ghosttab_video_db_v1";
+const VIDEO_STORE="videos";
+let videoDB=null;
+let activeVideoURL=null;
+
+function openVideoDB(){
+ return new Promise((resolve,reject)=>{
+  if(videoDB){resolve(videoDB);return;}
+
+  if(!("indexedDB"in window)){
+   reject(new Error("IndexedDB پشتیبانی نمی‌شود"));
+   return;
+  }
+
+  const request=indexedDB.open(VIDEO_DB_NAME,1);
+
+  request.onupgradeneeded=()=>{
+   const db=request.result;
+   if(!db.objectStoreNames.contains(VIDEO_STORE)){
+    db.createObjectStore(VIDEO_STORE,{keyPath:"id"});
+   }
+  };
+
+  request.onsuccess=()=>{
+   videoDB=request.result;
+   videoDB.onversionchange=()=>videoDB.close();
+   resolve(videoDB);
+  };
+
+  request.onerror=()=>reject(request.error);
+ });
+}
+
+function videoTransaction(mode,action){
+ return openVideoDB().then(db=>new Promise((resolve,reject)=>{
+  const tx=db.transaction(VIDEO_STORE,mode);
+  const store=tx.objectStore(VIDEO_STORE);
+  let request;
+
+  try{request=action(store);}
+  catch(error){reject(error);return;}
+
+  if(request){
+   request.onsuccess=()=>resolve(request.result);
+   request.onerror=()=>reject(request.error);
+  }else{
+   tx.oncomplete=()=>resolve(true);
+   tx.onerror=()=>reject(tx.error);
+  }
+ }));
+}
+
+function getAllVideos(){
+ return videoTransaction("readonly",store=>store.getAll())
+  .then(list=>(list||[]).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)));
+}
+
+function saveVideoRecord(record){
+ return videoTransaction("readwrite",store=>store.put(record));
+}
+
+function deleteVideoRecord(id){
+ return videoTransaction("readwrite",store=>store.delete(id));
+}
+
+function getVideoProvider(url){
+ try{
+  const u=new URL(url);
+  const host=u.hostname.replace(/^www\./,"");
+
+  if(host==="youtu.be"){
+   return {type:"youtube",id:u.pathname.split("/").filter(Boolean)[0]};
+  }
+
+  if(host==="youtube.com"||host==="m.youtube.com"){
+   const id=u.searchParams.get("v")||
+    u.pathname.match(/\/(?:embed|shorts)\/([^/?]+)/)?.[1];
+   if(id)return {type:"youtube",id};
+  }
+
+  if(host==="vimeo.com"||host==="player.vimeo.com"){
+   const id=u.pathname.match(/\/(?:video\/)?(\d+)/)?.[1];
+   if(id)return {type:"vimeo",id};
+  }
+
+  return {type:"direct"};
+ }catch{
+  return {type:"invalid"};
+ }
+}
+
+function createVideoStyles(){
+ if($("ghost-video-styles"))return;
+
+ const style=document.createElement("style");
+ style.id="ghost-video-styles";
+ style.textContent=`
+  .video-overlay{
+   position:fixed;inset:0;z-index:12000;display:none;
+   align-items:center;justify-content:center;padding:14px;
+   background:rgba(0,0,0,.78);
+  }
+  .video-overlay.open{display:flex}
+  .video-box{
+   width:min(100%,760px);max-height:92vh;overflow:auto;
+   background:#171525;color:#fff;border:1px solid #ffffff24;
+   border-radius:20px;padding:20px;box-shadow:0 20px 70px #0009;
+   font-family:inherit;
+  }
+  .video-top{
+   display:flex;align-items:center;justify-content:space-between;
+   gap:10px;margin-bottom:16px
+  }
+  .video-top h3{margin:0;font-size:19px}
+  .video-close{
+   background:#ffffff18;color:inherit;border:0;border-radius:9px;
+   padding:8px 12px;font:inherit;cursor:pointer
+  }
+  .video-form{
+   display:grid;grid-template-columns:1fr;gap:10px;
+   padding:14px;border:1px solid #ffffff20;border-radius:14px;
+   margin-bottom:16px
+  }
+  .video-form input{
+   width:100%;box-sizing:border-box;padding:12px;
+   border-radius:10px;border:1px solid #ffffff30;
+   background:#24203a;color:#fff;font:inherit
+  }
+  .video-form button,.video-entry button{
+   border:0;border-radius:10px;padding:10px 12px;
+   font:inherit;cursor:pointer
+  }
+  .video-primary{background:#a984ff;color:#160f25}
+  .video-secondary{background:#ffffff18;color:#fff}
+  .video-danger{background:#6e283d;color:#fff}
+  .video-file-label{
+   display:block;text-align:center;padding:12px;
+   border:1px dashed #a984ff;border-radius:10px;cursor:pointer
+  }
+  .video-file-label input{display:none}
+  .video-list{display:grid;grid-template-columns:1fr;gap:10px}
+  .video-entry{
+   display:flex;align-items:center;justify-content:space-between;
+   gap:12px;padding:12px;border:1px solid #ffffff20;border-radius:13px
+  }
+  .video-entry>div:first-child{min-width:0;flex:1}
+  .video-entry strong{display:block;overflow-wrap:anywhere;font-size:13px}
+  .video-entry small{display:block;color:#c5bfd7;margin-top:5px;font-size:11px}
+  .video-entry-actions{display:flex;gap:6px;flex-wrap:wrap}
+  .video-player{
+   width:100%;aspect-ratio:16/9;background:#050505;
+   border-radius:14px;margin:12px 0;overflow:hidden
+  }
+  .video-player video,.video-player iframe{
+   width:100%;height:100%;border:0;display:block
+  }
+  .video-empty{text-align:center;padding:22px;color:#c5bfd7;font-size:13px}
+  .video-hint{font-size:12px;line-height:1.8;color:#c5bfd7}
+  body[data-theme="light"] .video-box{
+   background:#fff;color:#29223c;border-color:#ded5fb
+  }
+  body[data-theme="light"] .video-form input{
+   background:#f1edff;color:#29223c;border-color:#ded5fb
+  }
+  body[data-theme="light"] .video-entry{border-color:#ded5fb}
+  body[data-theme="light"] .video-entry small,
+  body[data-theme="light"] .video-hint{color:#665d79}
+  @media(max-width:520px){
+   .video-box{padding:14px}
+   .video-entry{align-items:flex-start;flex-direction:column}
+   .video-entry-actions{width:100%}
+   .video-entry-actions button{flex:1}
+  }
+ `;
+ document.head.appendChild(style);
+}
+
+function initVideoUI(){
+ if($("video-overlay"))return;
+
+ createVideoStyles();
+
+ const overlay=document.createElement("div");
+ overlay.id="video-overlay";
+ overlay.className="video-overlay";
+
+ overlay.innerHTML=`
+  <section class="video-box" role="dialog" aria-modal="true" aria-labelledby="video-title">
+   <div class="video-top">
+    <h3 id="video-title">▶ کتابخانه ویدیوهای من</h3>
+    <button type="button" class="video-close" id="video-close">بستن ✕</button>
+   </div>
+
+   <div class="video-form">
+    <strong>افزودن ویدیو با لینک</strong>
+    <input id="video-title-input" maxlength="100" placeholder="نام ویدیو">
+    <input id="video-url-input" type="url" placeholder="آدرس ویدیو یا لینک YouTube / Vimeo" dir="ltr">
+    <button type="button" class="video-primary" id="video-add-link">＋ ذخیره لینک ویدیو</button>
+
+    <strong>یا آپلود ویدیو از گوشی</strong>
+    <label class="video-file-label" for="video-file-input">
+     انتخاب فایل ویدیویی از دستگاه
+     <input id="video-file-input" type="file" accept="video/*">
+    </label>
+    <p class="video-hint">فایل‌های آپلودشده در حافظه مرورگر همین دستگاه ذخیره می‌شوند. پاک‌کردن داده‌های سایت یا مرورگر ممکن است آن‌ها را حذف کند.</p>
+   </div>
+
+   <div id="video-player-area"></div>
+   <h4>ویدیوهای ذخیره‌شده</h4>
+   <div id="video-list" class="video-list">
+    <div class="video-empty">در حال بارگذاری...</div>
+   </div>
+  </section>
+ `;
+
+ document.body.appendChild(overlay);
+
+ $("video-close").addEventListener("click",closeVideoUI);
+ overlay.addEventListener("click",e=>{
+  if(e.target===overlay)closeVideoUI();
+ });
+
+ $("video-add-link").addEventListener("click",addVideoLink);
+ $("video-file-input").addEventListener("change",handleVideoUpload);
+
+ document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&overlay.classList.contains("open"))closeVideoUI();
+ });
+}
+
+function openVideoUI(){
+ initVideoUI();
+ $("video-overlay").classList.add("open");
+ loadVideoList();
+}
+
+function closeVideoUI(){
+ $("video-overlay")?.classList.remove("open");
+ stopActiveVideo();
+}
+
+function stopActiveVideo(){
+ const area=$("video-player-area");
+ if(area)area.replaceChildren();
+
+ if(activeVideoURL){
+  URL.revokeObjectURL(activeVideoURL);
+  activeVideoURL=null;
+ }
+}
+
+async function addVideoLink(){
+ const title=$("video-title-input").value.trim();
+ let url=$("video-url-input").value.trim();
+
+ if(!url){
+  toast("آدرس ویدیو را وارد کن");
+  return;
+ }
+
+ if(!/^https?:\/\//i.test(url))url="https://"+url;
+
+ let parsed;
+ try{
+  parsed=new URL(url);
+  if(!["http:","https:"].includes(parsed.protocol))throw new Error();
+ }catch{
+  toast("آدرس ویدیو معتبر نیست");
+  return;
+ }
+
+ const provider=getVideoProvider(parsed.href);
+ if(provider.type==="invalid"){
+  toast("لینک ویدیو معتبر نیست");
+  return;
+ }
+
+ const record={
+  id:"video_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),
+  title:title||"ویدیوی بدون عنوان",
+  url:parsed.href,
+  kind:"link",
+  createdAt:Date.now()
+ };
+
+ try{
+  await saveVideoRecord(record);
+  $("video-title-input").value="";
+  $("video-url-input").value="";
+  await loadVideoList();
+  toast("لینک ویدیو ذخیره شد");
+ }catch{
+  toast("ذخیره ویدیو ممکن نشد");
+ }
+}
+
+async function handleVideoUpload(e){
+ const file=e.target.files?.[0];
+ if(!file)return;
+
+ if(!file.type.startsWith("video/")){
+  toast("فقط فایل ویدیویی انتخاب کن");
+  e.target.value="";
+  return;
+ }
+
+ const record={
+  id:"video_"+Date.now()+"_"+Math.random().toString(36).slice(2,7),
+  title:file.name,
+  kind:"file",
+  blob:file,
+  mime:file.type,
+  size:file.size,
+  createdAt:Date.now()
+ };
+
+ try{
+  await saveVideoRecord(record);
+  await loadVideoList();
+  toast("ویدیو در کتابخانه ذخیره شد");
+ }catch{
+  toast("ذخیره فایل ممکن نشد؛ شاید فضای دستگاه کافی نیست");
+ }
+
+ e.target.value="";
+}
+
+async function loadVideoList(){
+ const list=$("video-list");
+ if(!list)return;
+
+ try{
+  const videos=await getAllVideos();
+
+  if(!videos.length){
+   list.innerHTML='<div class="video-empty">هنوز ویدیویی ذخیره نکرده‌ای.</div>';
+   return;
+  }
+
+  list.innerHTML=videos.map(v=>`
+   <article class="video-entry">
+    <div>
+     <strong>${esc(v.title)}</strong>
+     <small>${v.kind==="file"?"فایل آپلودشده":esc(hostOf(v.url||""))}</small>
+     <small>${new Date(v.createdAt).toLocaleDateString("fa-IR")}</small>
+    </div>
+    <div class="video-entry-actions">
+     <button type="button" class="video-primary" data-video-play="${esc(v.id)}">▶ پخش</button>
+     <button type="button" class="video-danger" data-video-delete="${esc(v.id)}">حذف</button>
+    </div>
+   </article>
+  `).join("");
+ }catch{
+  list.innerHTML='<div class="video-empty">خواندن کتابخانه ویدیو ممکن نشد.</div>';
+ }
+}
+
+async function playVideo(id){
+ const videos=await getAllVideos();
+ const video=videos.find(v=>v.id===id);
+ if(!video)return;
+
+ stopActiveVideo();
+
+ const area=$("video-player-area");
+ if(!area)return;
+
+ const player=document.createElement("div");
+ player.className="video-player";
+
+ if(video.kind==="file"&&video.blob){
+  activeVideoURL=URL.createObjectURL(video.blob);
+
+  const media=document.createElement("video");
+  media.src=activeVideoURL;
+  media.controls=true;
+  media.playsInline=true;
+  media.preload="metadata";
+  player.appendChild(media);
+ }else{
+  const provider=getVideoProvider(video.url);
+
+  if(provider.type==="youtube"&&provider.id){
+   const frame=document.createElement("iframe");
+   frame.src="https://www.youtube-nocookie.com/embed/"+encodeURIComponent(provider.id);
+   frame.title=video.title;
+   frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+   frame.allowFullscreen=true;
+   player.appendChild(frame);
+  }else if(provider.type==="vimeo"&&provider.id){
+   const frame=document.createElement("iframe");
+   frame.src="https://player.vimeo.com/video/"+encodeURIComponent(provider.id);
+   frame.title=video.title;
+   frame.allow="autoplay; fullscreen; picture-in-picture";
+   frame.allowFullscreen=true;
+   player.appendChild(frame);
+  }else{
+   const media=document.createElement("video");
+   media.src=video.url;
+   media.controls=true;
+   media.playsInline=true;
+   media.preload="metadata";
+   player.appendChild(media);
+  }
+ }
+
+ const heading=document.createElement("p");
+ heading.textContent="در حال پخش: "+video.title;
+ heading.style.cssText="font-size:13px;margin:10px 0";
+ area.append(heading,player);
+ area.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+
+async function removeVideo(id){
+ if(!confirm("این ویدیو از کتابخانه حذف شود؟"))return;
+
+ try{
+  await deleteVideoRecord(id);
+  stopActiveVideo();
+  await loadVideoList();
+  toast("ویدیو حذف شد");
+ }catch{
+  toast("حذف ویدیو ممکن نشد");
+ }
+}
+
+function addVideoShortcut(){
+ if($("ghost-video-shortcut"))return;
+
+ const button=document.createElement("button");
+ button.id="ghost-video-shortcut";
+ button.type="button";
+ button.textContent="▶ ویدیوهای من";
+ button.style.cssText=`
+  position:fixed;bottom:130px;right:18px;z-index:900;
+  border:1px solid #a984ff;background:#211a35;color:#fff;
+  border-radius:14px;padding:12px 16px;font:inherit;
+  font-size:13px;cursor:pointer;box-shadow:0 6px 24px #0004;
+ `;
+ button.addEventListener("click",openVideoUI);
+ document.body.appendChild(button);
+}
+
+/* Video event delegation */
+
+document.addEventListener("click",e=>{
+ const play=e.target.closest("[data-video-play]");
+ if(play){
+  playVideo(play.dataset.videoPlay).catch(()=>toast("پخش ویدیو ممکن نشد"));
+  return;
+ }
+
+ const del=e.target.closest("[data-video-delete]");
+ if(del){
+  removeVideo(del.dataset.videoDelete);
+ }
+});
+
 /* Start GhostTab */
 
 load();
@@ -1445,6 +1905,12 @@ addHistoryShortcut();
 render();
 initGhostSettings();
 refreshGhostMood();
+initVideoUI();
+addVideoShortcut();
+
+openVideoDB().catch(()=>{
+ toast("حافظه ویدیو در این مرورگر در دسترس نیست");
+});
 
 if("serviceWorker"in navigator&&location.protocol.startsWith("http")){
  navigator.serviceWorker.register("./sw.js").catch(()=>{});
