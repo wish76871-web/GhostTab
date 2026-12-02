@@ -1,3 +1,4 @@
+
 (()=>{
 "use strict";
 
@@ -866,8 +867,9 @@ function clearHistory(){
  saveHistory();
  renderHistory();
  toast("تاریخچه پاک شد");
-  }
- /* Load saved data */
+}
+
+/* Load saved data */
 
 function load(){
  try{
@@ -1431,12 +1433,16 @@ $("import").addEventListener("change",async e=>{
 
 /* ================================
    GhostTab Video Library
+   With Resume Playback
 ================================ */
 
 const VIDEO_DB_NAME="ghosttab_video_db_v1";
 const VIDEO_STORE="videos";
 let videoDB=null;
 let activeVideoURL=null;
+let activeVideoRecord=null;
+let activeVideoMedia=null;
+let lastProgressSave=0;
 
 function openVideoDB(){
  return new Promise((resolve,reject)=>{
@@ -1524,6 +1530,44 @@ function getVideoProvider(url){
  }
 }
 
+function formatVideoTime(seconds){
+ const value=Math.max(0,Math.floor(Number(seconds)||0));
+ const hours=Math.floor(value/3600);
+ const minutes=Math.floor((value%3600)/60);
+ const secs=value%60;
+
+ if(hours>0){
+  return [hours,minutes,secs].map(n=>String(n).padStart(2,"0")).join(":");
+ }
+ return [minutes,secs].map(n=>String(n).padStart(2,"0")).join(":");
+}
+
+async function saveCurrentVideoProgress(force=false){
+ if(!activeVideoRecord||!activeVideoMedia)return;
+
+ const now=Date.now();
+ if(!force&&now-lastProgressSave<5000)return;
+
+ lastProgressSave=now;
+
+ const currentTime=Number(activeVideoMedia.currentTime)||0;
+ const duration=Number(activeVideoMedia.duration)||0;
+
+ const updated={
+  ...activeVideoRecord,
+  progress:duration>0&&currentTime>=duration-2?0:currentTime,
+  duration:Number.isFinite(duration)?duration:0
+ };
+
+ activeVideoRecord=updated;
+
+ try{
+  await saveVideoRecord(updated);
+ }catch{
+  // خطای ذخیره زمان پخش نباید پخش ویدیو را متوقف کند.
+ }
+}
+
 function createVideoStyles(){
  if($("ghost-video-styles"))return;
 
@@ -1561,7 +1605,7 @@ function createVideoStyles(){
    border-radius:10px;border:1px solid #ffffff30;
    background:#24203a;color:#fff;font:inherit
   }
-  .video-form button,.video-entry button{
+  .video-form button,.video-entry button,.video-resume button{
    border:0;border-radius:10px;padding:10px 12px;
    font:inherit;cursor:pointer
   }
@@ -1591,6 +1635,14 @@ function createVideoStyles(){
   }
   .video-empty{text-align:center;padding:22px;color:#c5bfd7;font-size:13px}
   .video-hint{font-size:12px;line-height:1.8;color:#c5bfd7}
+  .video-resume{
+   padding:13px;margin:10px 0 16px;
+   border:1px solid #a984ff66;border-radius:13px;
+   background:rgba(169,132,255,.09)
+  }
+  .video-resume p{font-size:12px;line-height:1.8;margin:0 0 10px}
+  .video-resume-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .video-resume-actions button{flex:1}
   body[data-theme="light"] .video-box{
    background:#fff;color:#29223c;border-color:#ded5fb
   }
@@ -1600,6 +1652,7 @@ function createVideoStyles(){
   body[data-theme="light"] .video-entry{border-color:#ded5fb}
   body[data-theme="light"] .video-entry small,
   body[data-theme="light"] .video-hint{color:#665d79}
+  body[data-theme="light"] .video-resume{background:#f5f0ff}
   @media(max-width:520px){
    .video-box{padding:14px}
    .video-entry{align-items:flex-start;flex-direction:column}
@@ -1670,11 +1723,21 @@ function openVideoUI(){
 }
 
 function closeVideoUI(){
- $("video-overlay")?.classList.remove("open");
  stopActiveVideo();
+ $("video-overlay")?.classList.remove("open");
 }
 
 function stopActiveVideo(){
+ if(activeVideoMedia){
+  saveCurrentVideoProgress(true);
+  activeVideoMedia.pause();
+  activeVideoMedia.removeAttribute("src");
+  activeVideoMedia.load();
+ }
+
+ activeVideoMedia=null;
+ activeVideoRecord=null;
+
  const area=$("video-player-area");
  if(area)area.replaceChildren();
 
@@ -1682,6 +1745,74 @@ function stopActiveVideo(){
   URL.revokeObjectURL(activeVideoURL);
   activeVideoURL=null;
  }
+}
+
+function showVideoResumePanel(video,media,area){
+ const savedProgress=Math.max(0,Number(video.progress)||0);
+ const duration=Number(media.duration)||0;
+ const canResume=savedProgress>5&&(!duration||duration-savedProgress>3);
+
+ const panel=document.createElement("div");
+ panel.className="video-resume";
+
+ if(canResume){
+  panel.innerHTML=`
+   <p>آخرین بار تا <strong>${formatVideoTime(savedProgress)}</strong> تماشا کرده‌ای.</p>
+   <div class="video-resume-actions">
+    <button type="button" class="video-primary" id="video-resume-button">ادامه از همین‌جا</button>
+    <button type="button" class="video-secondary" id="video-restart-button">شروع از ابتدا</button>
+   </div>
+  `;
+
+  panel.querySelector("#video-resume-button").addEventListener("click",()=>{
+   media.currentTime=savedProgress;
+   media.play().catch(()=>toast("برای شروع پخش، دکمه پخش ویدیو را بزن"));
+   panel.remove();
+  });
+
+  panel.querySelector("#video-restart-button").addEventListener("click",()=>{
+   media.currentTime=0;
+   media.play().catch(()=>toast("برای شروع پخش، دکمه پخش ویدیو را بزن"));
+   panel.remove();
+  });
+ }else{
+  panel.innerHTML=`
+   <p>برای این ویدیو هنوز زمان تماشای قبلی ذخیره نشده است.</p>
+   <div class="video-resume-actions">
+    <button type="button" class="video-primary" id="video-start-button">شروع پخش</button>
+   </div>
+  `;
+
+  panel.querySelector("#video-start-button").addEventListener("click",()=>{
+   media.play().catch(()=>toast("برای شروع پخش، دکمه پخش ویدیو را بزن"));
+   panel.remove();
+  });
+ }
+
+ area.appendChild(panel);
+}
+
+function startVideoPlayback(video,media,area){
+ activeVideoRecord=video;
+ activeVideoMedia=media;
+ lastProgressSave=0;
+
+ media.addEventListener("timeupdate",()=>{
+  saveCurrentVideoProgress(false);
+ });
+
+ media.addEventListener("pause",()=>{
+  saveCurrentVideoProgress(true);
+ });
+
+ media.addEventListener("ended",()=>{
+  if(!activeVideoRecord)return;
+  const updated={...activeVideoRecord,progress:0};
+  activeVideoRecord=updated;
+  saveVideoRecord(updated).catch(()=>{});
+ });
+
+ showVideoResumePanel(video,media,area);
 }
 
 async function addVideoLink(){
@@ -1715,6 +1846,8 @@ async function addVideoLink(){
   title:title||"ویدیوی بدون عنوان",
   url:parsed.href,
   kind:"link",
+  progress:0,
+  duration:0,
   createdAt:Date.now()
  };
 
@@ -1746,6 +1879,8 @@ async function handleVideoUpload(e){
   blob:file,
   mime:file.type,
   size:file.size,
+  progress:0,
+  duration:0,
   createdAt:Date.now()
  };
 
@@ -1772,19 +1907,26 @@ async function loadVideoList(){
    return;
   }
 
-  list.innerHTML=videos.map(v=>`
-   <article class="video-entry">
-    <div>
-     <strong>${esc(v.title)}</strong>
-     <small>${v.kind==="file"?"فایل آپلودشده":esc(hostOf(v.url||""))}</small>
-     <small>${new Date(v.createdAt).toLocaleDateString("fa-IR")}</small>
-    </div>
-    <div class="video-entry-actions">
-     <button type="button" class="video-primary" data-video-play="${esc(v.id)}">▶ پخش</button>
-     <button type="button" class="video-danger" data-video-delete="${esc(v.id)}">حذف</button>
-    </div>
-   </article>
-  `).join("");
+  list.innerHTML=videos.map(v=>{
+   const progress=Math.max(0,Number(v.progress)||0);
+   const duration=Number(v.duration)||0;
+   const hasProgress=progress>5&&(!duration||duration-progress>3);
+
+   return `
+    <article class="video-entry">
+     <div>
+      <strong>${esc(v.title)}</strong>
+      <small>${v.kind==="file"?"فایل آپلودشده":esc(hostOf(v.url||""))}</small>
+      <small>${new Date(v.createdAt).toLocaleDateString("fa-IR")}</small>
+      ${hasProgress?`<small>ادامه از ${formatVideoTime(progress)}${duration?` از ${formatVideoTime(duration)}`:""}</small>`:""}
+     </div>
+     <div class="video-entry-actions">
+      <button type="button" class="video-primary" data-video-play="${esc(v.id)}">▶ پخش</button>
+      <button type="button" class="video-danger" data-video-delete="${esc(v.id)}">حذف</button>
+     </div>
+    </article>
+   `;
+  }).join("");
  }catch{
   list.innerHTML='<div class="video-empty">خواندن کتابخانه ویدیو ممکن نشد.</div>';
  }
@@ -1800,6 +1942,10 @@ async function playVideo(id){
  const area=$("video-player-area");
  if(!area)return;
 
+ const heading=document.createElement("p");
+ heading.textContent="در حال پخش: "+video.title;
+ heading.style.cssText="font-size:13px;margin:10px 0";
+
  const player=document.createElement("div");
  player.className="video-player";
 
@@ -1812,6 +1958,16 @@ async function playVideo(id){
   media.playsInline=true;
   media.preload="metadata";
   player.appendChild(media);
+  area.replaceChildren(heading,player);
+
+  media.addEventListener("loadedmetadata",()=>{
+   startVideoPlayback(video,media,area);
+  },{once:true});
+
+  media.addEventListener("error",()=>{
+   toast("این فایل ویدیویی قابل پخش نیست");
+  },{once:true});
+
  }else{
   const provider=getVideoProvider(video.url);
 
@@ -1822,6 +1978,12 @@ async function playVideo(id){
    frame.allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
    frame.allowFullscreen=true;
    player.appendChild(frame);
+   area.replaceChildren(heading,player);
+   const note=document.createElement("p");
+   note.className="video-hint";
+   note.textContent="برای ویدیوهای YouTube امکان ذخیره زمان پخش از داخل GhostTab وجود ندارد.";
+   area.appendChild(note);
+
   }else if(provider.type==="vimeo"&&provider.id){
    const frame=document.createElement("iframe");
    frame.src="https://player.vimeo.com/video/"+encodeURIComponent(provider.id);
@@ -1829,6 +1991,12 @@ async function playVideo(id){
    frame.allow="autoplay; fullscreen; picture-in-picture";
    frame.allowFullscreen=true;
    player.appendChild(frame);
+   area.replaceChildren(heading,player);
+   const note=document.createElement("p");
+   note.className="video-hint";
+   note.textContent="برای ویدیوهای Vimeo امکان ذخیره زمان پخش از داخل GhostTab وجود ندارد.";
+   area.appendChild(note);
+
   }else{
    const media=document.createElement("video");
    media.src=video.url;
@@ -1836,13 +2004,18 @@ async function playVideo(id){
    media.playsInline=true;
    media.preload="metadata";
    player.appendChild(media);
+   area.replaceChildren(heading,player);
+
+   media.addEventListener("loadedmetadata",()=>{
+    startVideoPlayback(video,media,area);
+   },{once:true});
+
+   media.addEventListener("error",()=>{
+    toast("این لینک ویدیویی مستقیماً قابل پخش نیست");
+   },{once:true});
   }
  }
 
- const heading=document.createElement("p");
- heading.textContent="در حال پخش: "+video.title;
- heading.style.cssText="font-size:13px;margin:10px 0";
- area.append(heading,player);
  area.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
 
@@ -1850,8 +2023,8 @@ async function removeVideo(id){
  if(!confirm("این ویدیو از کتابخانه حذف شود؟"))return;
 
  try{
+  if(activeVideoRecord?.id===id)stopActiveVideo();
   await deleteVideoRecord(id);
-  stopActiveVideo();
   await loadVideoList();
   toast("ویدیو حذف شد");
  }catch{
