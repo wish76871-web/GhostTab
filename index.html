@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
@@ -23,6 +24,15 @@
     body[data-theme="light"] .favorite-toggle{background:#f1edff;border-color:#ded5fb;color:#29223c!important}
     .language-panel select{width:100%;max-width:300px;min-height:44px;padding:10px;border-radius:10px;border:1px solid #ffffff24;background:#24203a;color:inherit;font:inherit;cursor:pointer}
     body[data-theme="light"] .language-panel select{background:#f1edff;color:#29223c;border-color:#ded5fb}
+
+    /* Ghost appearance settings */
+    .ghost-custom-panel select{width:100%;max-width:300px;min-height:44px;padding:10px;border-radius:10px;border:1px solid #ffffff24;background:#24203a;color:inherit;font:inherit;cursor:pointer}
+    .ghost-custom-panel input[type="color"]{display:block;width:70px;height:44px;padding:3px;border:1px solid #ffffff24;border-radius:10px;background:#24203a;cursor:pointer}
+    .ghost-custom-panel input[type="range"]{display:block;width:100%;max-width:300px;accent-color:#a98aff;cursor:pointer}
+    .ghost-custom-panel label{display:block;margin:14px 0 7px;font-size:13px}
+    .ghost-preview{display:flex;align-items:center;justify-content:center;min-height:150px;margin:16px 0;padding:16px;border:1px solid #ffffff18;border-radius:16px;background:#ffffff08}
+    .ghost-preview img{width:180px;height:180px;max-width:100%;object-fit:contain;filter:drop-shadow(0 8px 22px #a88aff66);transition:width .2s,height .2s}
+    body[data-theme="light"] .ghost-custom-panel select{background:#f1edff;color:#29223c;border-color:#ded5fb}
   </style>
 </head>
 <body data-theme="violet">
@@ -108,6 +118,37 @@
             <button type="button" data-theme-choice="light"><i class="swatch light"></i><span>روشن</span></button>
           </div>
         </article>
+
+        <article class="ghost-custom-panel">
+          <div class="setting-heading">
+            <span class="setting-icon">👻</span>
+            <div>
+              <b>شخصی‌سازی روح GhostTab</b>
+              <p>ظاهر روح مخصوص خودت را انتخاب کن.</p>
+            </div>
+          </div>
+
+          <div class="ghost-preview">
+            <img id="ghost-preview-img" src="icon.svg" alt="پیش‌نمایش روح GhostTab">
+          </div>
+
+          <label for="ghost-style">شکل روح</label>
+          <select id="ghost-style">
+            <option value="classic">کلاسیک</option>
+            <option value="playful">بازیگوش</option>
+            <option value="neon">نئونی</option>
+            <option value="sleepy">خواب‌آلود</option>
+            <option value="pixel">پیکسلی</option>
+            <option value="mischievous">شیطون</option>
+          </select>
+
+          <label for="ghost-color">رنگ روح</label>
+          <input type="color" id="ghost-color" value="#a984ff">
+
+          <label for="ghost-size">اندازه روح</label>
+          <input type="range" id="ghost-size" min="80" max="220" value="180">
+        </article>
+
         <article><div class="setting-heading"><span class="setting-icon">⇩</span><div><b>پشتیبان‌گیری</b><p>یک نسخه از لینک‌ها و دسته‌بندی‌ها دریافت کن.</p></div></div><button class="secondary" id="export">دریافت فایل پشتیبان</button></article>
         <article><div class="setting-heading"><span class="setting-icon">⇧</span><div><b>بازیابی اطلاعات</b><p>فایل پشتیبان قبلی GhostTab را وارد کن.</p></div></div><label class="file-label" for="import">انتخاب فایل پشتیبان</label><input type="file" id="import" accept="application/json"></article>
         <article><div class="setting-heading"><span class="setting-icon">✦</span><div><b>درباره GhostTab</b><p>فضای شخصی ذخیره و مدیریت لینک‌ها.</p></div></div><small class="version">نسخه ۳.۰ · ساخته‌شده برای نظم بیشتر</small></article>
