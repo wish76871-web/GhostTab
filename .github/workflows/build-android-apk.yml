@@ -31,7 +31,8 @@ jobs:
       - name: Prepare web files
         run: |
           mkdir -p www
-          cp index.html app.js manifest.webmanifest icon.svg sw.js www/
+          cp index.html styles.css form-input-fix.css app.js language.js manifest.webmanifest icon.svg sw.js www/
+          cp ghost-*.webp www/
 
       - name: Create Android project
         run: npx cap add android
