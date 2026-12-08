@@ -2401,4 +2401,27 @@ if("serviceWorker"in navigator&&location.protocol.startsWith("http")){
  navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }
 
+/* ================================
+   GhostTab Dashboard API
+================================ */
+
+window.GhostTabAPI = {
+  page,
+
+  openCollectionUI,
+  openHistoryUI,
+  openVideoUI,
+
+  getStats() {
+    return {
+      total: items.length,
+      favorites: items.filter(item => item.favorite).length,
+      categories: cats.length
+    };
+  }
+};
+
+/* ================================
+   END GhostTab Dashboard API
+================================ */
 })();
