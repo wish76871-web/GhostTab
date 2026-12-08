@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
@@ -10,6 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="splash.css">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -24,8 +24,6 @@
     body[data-theme="light"] .favorite-toggle{background:#f1edff;border-color:#ded5fb;color:#29223c!important}
     .language-panel select{width:100%;max-width:300px;min-height:44px;padding:10px;border-radius:10px;border:1px solid #ffffff24;background:#24203a;color:inherit;font:inherit;cursor:pointer}
     body[data-theme="light"] .language-panel select{background:#f1edff;color:#29223c;border-color:#ded5fb}
-
-    /* Ghost appearance settings */
     .ghost-custom-panel select{width:100%;max-width:300px;min-height:44px;padding:10px;border-radius:10px;border:1px solid #ffffff24;background:#24203a;color:inherit;font:inherit;cursor:pointer}
     .ghost-custom-panel input[type="color"]{display:block;width:70px;height:44px;padding:3px;border:1px solid #ffffff24;border-radius:10px;background:#24203a;cursor:pointer}
     .ghost-custom-panel input[type="range"]{display:block;width:100%;max-width:300px;accent-color:#a98aff;cursor:pointer}
@@ -36,6 +34,21 @@
   </style>
 </head>
 <body data-theme="violet">
+
+<div id="ghost-splash" class="ghost-splash">
+  <div class="ghost-splash-stars"></div>
+  <img
+    class="ghost-splash-art"
+    src="ghosttab-splash-concept.png"
+    alt="GhostTab"
+  >
+  <div class="ghost-splash-caption">
+    <span></span>
+    <b>GHOSTTAB</b>
+    <small>YOUR PERSONAL SPACE</small>
+  </div>
+</div>
+
 <div class="shell">
   <aside class="sidebar">
     <a class="brand" href="#" data-page="home">
@@ -52,12 +65,14 @@
     </nav>
     <div class="sidebar-bottom"><span class="online-dot"></span><small>فضای شخصی تو، همیشه در دسترس</small></div>
   </aside>
+
   <main>
     <header class="topbar">
       <div class="mobile-brand"><img src="icon.svg" alt=""> GhostTab</div>
       <span id="crumb">فضای شخصی / خانه</span>
       <button class="avatar" data-page="settings" aria-label="تنظیمات">W</button>
     </header>
+
     <section id="home" class="page active">
       <div class="hero">
         <div class="hero-copy">
@@ -77,30 +92,30 @@
       <div class="section-heading"><div><small class="eyebrow">YOUR COLLECTION</small><h2>تازه‌های مجموعه تو</h2></div><button class="text-button" data-page="links">مشاهده همه ←</button></div>
       <div id="recent" class="cards"></div>
     </section>
+
     <section id="links" class="page">
       <div class="section-heading page-heading"><div><small class="eyebrow">YOUR COLLECTION</small><h1>همه لینک‌ها</h1></div><button class="primary" id="new2">＋ لینک جدید</button></div>
       <div class="toolbar"><input id="search" class="search" placeholder="جست‌وجو در عنوان، آدرس یا یادداشت..." aria-label="جست‌وجو"><select id="sort" class="sort" aria-label="مرتب‌سازی"><option value="newest">جدیدترین</option><option value="oldest">قدیمی‌ترین</option><option value="az">عنوان، الف تا ی</option></select></div>
       <div id="all" class="cards"></div><p id="empty-links" class="empty-state" hidden>هنوز لینکی ذخیره نکرده‌ای. اولین لینک را اضافه کن.</p>
     </section>
+
     <section id="favorites" class="page">
       <div class="section-heading page-heading"><div><small class="eyebrow">YOUR PICKS</small><h1>علاقه‌مندی‌ها</h1></div></div>
       <div id="favorite-list" class="cards"></div><p id="empty-favorites" class="empty-state" hidden>هنوز لینکی به علاقه‌مندی‌ها اضافه نشده.</p>
     </section>
+
     <section id="categories" class="page">
       <div class="section-heading page-heading"><div><small class="eyebrow">STAY ORGANIZED</small><h1>دسته‌بندی‌ها</h1></div><button class="secondary" id="addcat">＋ دسته جدید</button></div>
       <div id="category-list" class="categories"></div>
     </section>
+
     <section id="settings" class="page">
       <div class="section-heading page-heading"><div><small class="eyebrow">PREFERENCES</small><h1>تنظیمات</h1></div></div>
       <div class="settings">
-
         <article class="language-panel">
           <div class="setting-heading">
             <span class="setting-icon">文</span>
-            <div>
-              <b>زبان سایت</b>
-              <p>زبان مورد علاقه‌ات را انتخاب کن.</p>
-            </div>
+            <div><b>زبان سایت</b><p>زبان مورد علاقه‌ات را انتخاب کن.</p></div>
           </div>
           <select id="language-select" aria-label="انتخاب زبان سایت">
             <option value="fa">فارسی</option>
@@ -122,16 +137,11 @@
         <article class="ghost-custom-panel">
           <div class="setting-heading">
             <span class="setting-icon">👻</span>
-            <div>
-              <b>شخصی‌سازی روح GhostTab</b>
-              <p>ظاهر روح مخصوص خودت را انتخاب کن.</p>
-            </div>
+            <div><b>شخصی‌سازی روح GhostTab</b><p>ظاهر روح مخصوص خودت را انتخاب کن.</p></div>
           </div>
-
           <div class="ghost-preview">
             <img id="ghost-preview-img" src="icon.svg" alt="پیش‌نمایش روح GhostTab">
           </div>
-
           <label for="ghost-style">شکل روح</label>
           <select id="ghost-style">
             <option value="classic">کلاسیک</option>
@@ -141,10 +151,8 @@
             <option value="pixel">پیکسلی</option>
             <option value="mischievous">شیطون</option>
           </select>
-
           <label for="ghost-color">رنگ روح</label>
           <input type="color" id="ghost-color" value="#a984ff">
-
           <label for="ghost-size">اندازه روح</label>
           <input type="range" id="ghost-size" min="80" max="220" value="180">
         </article>
@@ -155,27 +163,18 @@
       </div>
       <p class="privacy">اطلاعات این نسخه روی همین دستگاه ذخیره می‌شود. برای انتقال به دستگاه دیگر از پشتیبان‌گیری استفاده کن.</p>
     </section>
+
     <footer class="site-footer">
-  <p>تمام حقوق این سایت متعلق به Wish است.</p>
-
-  <div style="display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:18px">
-    <strong>راه‌های ارتباطی / Contact</strong>
-
-    <a href="https://t.me/Wish_002"
-       target="_blank"
-       rel="noopener noreferrer"
-       style="color:inherit;text-decoration:none;direction:ltr">
-      ✈ Telegram: @Wish_002
-    </a>
-
-    <a href="mailto:wish76871@gmail.com"
-       style="color:inherit;text-decoration:none;direction:ltr">
-      ✉ Email: wish76871@gmail.com
-    </a>
-  </div>
+      <p>تمام حقوق این سایت متعلق به Wish است.</p>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:18px">
+        <strong>راه‌های ارتباطی / Contact</strong>
+        <a href="https://t.me/Wish_002" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;direction:ltr">✈ Telegram: @Wish_002</a>
+        <a href="mailto:wish76871@gmail.com" style="color:inherit;text-decoration:none;direction:ltr">✉ Email: wish76871@gmail.com</a>
+      </div>
     </footer>
   </main>
 </div>
+
 <nav class="mobile-nav" aria-label="منوی پایین">
   <button data-page="home" class="active">⌂<small>خانه</small></button>
   <button data-page="links">▤<small>لینک‌ها</small></button>
@@ -183,6 +182,7 @@
   <button data-page="categories">▦<small>دسته‌ها</small></button>
   <button data-page="settings">⚙<small>تنظیمات</small></button>
 </nav>
+
 <div class="backdrop" id="modal" aria-hidden="true">
   <form id="form" class="link-form" role="dialog" aria-modal="true" aria-labelledby="form-title">
     <button type="button" id="close" class="close" aria-label="بستن">×</button>
@@ -196,8 +196,11 @@
     <button type="submit" class="primary submit-button">ذخیره در GhostTab</button>
   </form>
 </div>
+
 <div id="toast" role="status" aria-live="polite"></div>
+
 <script src="app.js"></script>
 <script src="language.js"></script>
+<script src="splash.js"></script>
 </body>
 </html>
