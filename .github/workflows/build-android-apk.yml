@@ -34,8 +34,39 @@ jobs:
           cp index.html styles.css form-input-fix.css app.js language.js manifest.webmanifest icon.svg sw.js www/
           cp ghost-*.webp www/
 
+      - name: Prepare app branding
+        run: |
+          mkdir -p assets
+          python -m pip install Pillow
+
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+
+          assets = Path("assets")
+          icon = Image.open("ghosttab-app-icon-concept.png").convert("RGBA")
+          icon = icon.resize((1024, 1024), Image.Resampling.LANCZOS)
+          icon.save(assets / "icon-only.png")
+          icon.save(assets / "icon-foreground.png")
+
+          bg = Image.new("RGBA", (1024, 1024), "#160d31")
+          bg.save(assets / "icon-background.png")
+
+          splash = Image.open("ghosttab-splash-concept.png").convert("RGBA")
+          splash.thumbnail((1536, 2732), Image.Resampling.LANCZOS)
+
+          canvas = Image.new("RGBA", (2732, 2732), "#100729")
+          x = (2732 - splash.width) // 2
+          y = (2732 - splash.height) // 2
+          canvas.alpha_composite(splash, (x, y))
+          canvas.convert("RGB").save(assets / "splash.png")
+          PY
+
       - name: Create Android project
         run: npx cap add android
+
+      - name: Generate Android icons and splash
+        run: npx --yes @capacitor/assets generate --android
 
       - name: Sync Android
         run: npx cap sync android
