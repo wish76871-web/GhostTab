@@ -1,10 +1,31 @@
+
 (() => {
   "use strict";
 
   const $ = id => document.getElementById(id);
 
+  function updateDashboard() {
+    const api = window.GhostTabAPI;
+    if (!api) return;
+
+    const stats = api.getStats();
+
+    if ($("dash-total")) {
+      $("dash-total").textContent = stats.total;
+    }
+
+    if ($("dash-favorites")) {
+      $("dash-favorites").textContent = stats.favorites;
+    }
+
+    if ($("dash-categories")) {
+      $("dash-categories").textContent = stats.categories;
+    }
+  }
+
   function createDashboard() {
     const home = $("home");
+
     if (!home || $("dashboard-quick")) return;
 
     const section = document.createElement("section");
@@ -64,10 +85,9 @@
     `;
 
     const recent = $("recent");
-    const heading = recent?.parentElement;
 
-    if (heading) {
-      heading.insertAdjacentElement("beforebegin", section);
+    if (recent && recent.parentElement) {
+      recent.parentElement.insertBefore(section, recent);
     } else {
       home.appendChild(section);
     }
@@ -76,69 +96,42 @@
       const card = event.target.closest("[data-dashboard]");
       if (!card) return;
 
+      const api = window.GhostTabAPI;
+      if (!api) return;
+
       const action = card.dataset.dashboard;
 
-      if (action === "links" || action === "favorites" ||
+      if (action === "links" ||
+          action === "favorites" ||
           action === "categories") {
-        if (typeof page === "function") page(action);
-        return;
+        api.page(action);
       }
 
-      if (action === "collections" &&
-          typeof openCollectionUI === "function") {
-        openCollectionUI();
-        return;
+      if (action === "collections") {
+        api.openCollectionUI();
       }
 
-      if (action === "history" &&
-          typeof openHistoryUI === "function") {
-        openHistoryUI();
-        return;
+      if (action === "history") {
+        api.openHistoryUI();
       }
 
-      if (action === "videos" &&
-          typeof openVideoUI === "function") {
-        openVideoUI();
+      if (action === "videos") {
+        api.openVideoUI();
       }
     });
 
     updateDashboard();
   }
 
-  function updateDashboard() {
-    const total = $("total");
-    const favorites = $("favs");
-    const categories = $("cats");
-
-    if ($("dash-total") && total) {
-      $("dash-total").textContent = total.textContent;
-    }
-
-    if ($("dash-favorites") && favorites) {
-      $("dash-favorites").textContent = favorites.textContent;
-    }
-
-    if ($("dash-categories") && categories) {
-      $("dash-categories").textContent = categories.textContent;
-    }
-  }
-
   function start() {
+    if (!window.GhostTabAPI) {
+      console.error("GhostTab API not found");
+      return;
+    }
+
     createDashboard();
 
-    const originalRender = window.render;
-
-    if (typeof originalRender === "function" &&
-        !originalRender.__dashboardWrapped) {
-      const wrapped = function(...args) {
-        const result = originalRender.apply(this, args);
-        updateDashboard();
-        return result;
-      };
-
-      wrapped.__dashboardWrapped = true;
-      window.render = wrapped;
-    }
+    window.GhostTabDashboardUpdate = updateDashboard;
 
     updateDashboard();
   }
