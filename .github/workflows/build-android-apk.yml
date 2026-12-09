@@ -1,3 +1,4 @@
+
 name: Build GhostTab Android APK
 
 on:
@@ -32,6 +33,7 @@ jobs:
         run: |
           mkdir -p www
           cp index.html styles.css form-input-fix.css app.js language.js manifest.webmanifest icon.svg sw.js www/
+          cp splash.css splash.js dashboard.css dashboard.js ghosttab-splash-concept.png www/
           cp ghost-*.webp www/
 
       - name: Prepare app branding
@@ -44,6 +46,7 @@ jobs:
           from pathlib import Path
 
           assets = Path("assets")
+
           icon = Image.open("ghosttab-app-icon-concept.png").convert("RGBA")
           icon = icon.resize((1024, 1024), Image.Resampling.LANCZOS)
           icon.save(assets / "icon-only.png")
