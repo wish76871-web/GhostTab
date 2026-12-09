@@ -85,6 +85,9 @@ jobs:
 
           test -s android/app/ghosttab-release.p12
 
+          echo "Checking keystore SHA256:"
+          sha256sum android/app/ghosttab-release.p12
+
           openssl pkcs12 -info \
             -in android/app/ghosttab-release.p12 \
             -noout \
