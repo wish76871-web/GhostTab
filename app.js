@@ -2385,13 +2385,10 @@ initPinStyles();
 initReminderSystem();
 initCollectionUI();
 initHistoryUI();
-addCollectionShortcut();
-addHistoryShortcut();
 render();
 initGhostSettings();
 refreshGhostMood();
 initVideoUI();
-addVideoShortcut();
 
 openVideoDB().catch(()=>{
  toast("حافظه ویدیو در این مرورگر در دسترس نیست");
