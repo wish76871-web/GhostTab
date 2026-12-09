@@ -77,10 +77,29 @@ jobs:
       - name: Prepare release signing
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           mkdir -p android/app
+
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/ghosttab-release.p12
+
           test -s android/app/ghosttab-release.p12
+
+          keytool -importkeystore \
+            -srckeystore android/app/ghosttab-release.p12 \
+            -srcstoretype PKCS12 \
+            -srcstorepass "$ANDROID_KEYSTORE_PASSWORD" \
+            -srcalias ghosttab \
+            -destkeystore android/app/ghosttab-release.jks \
+            -deststoretype JKS \
+            -deststorepass "$ANDROID_KEYSTORE_PASSWORD" \
+            -destkeypass "$ANDROID_KEYSTORE_PASSWORD" \
+            -destalias ghosttab \
+            -noprompt
+
+          keytool -list \
+            -keystore android/app/ghosttab-release.jks \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD"
 
       - name: Configure release signing
         run: |
@@ -94,8 +113,8 @@ jobs:
           signing = """
               signingConfigs {
                   release {
-                      storeFile file("ghosttab-release.p12")
-                      storeType "pkcs12"
+                      storeFile file("ghosttab-release.jks")
+                      storeType "jks"
                       storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
                       keyAlias System.getenv("ANDROID_KEY_ALIAS")
                       keyPassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
@@ -107,6 +126,7 @@ jobs:
           if "signingConfigs {" not in content:
               if "    buildTypes {" not in content:
                   raise SystemExit("Could not find buildTypes in build.gradle")
+
               content = content.replace(
                   "    buildTypes {",
                   signing + "    buildTypes {",
@@ -114,6 +134,7 @@ jobs:
               )
 
           pattern = r'(buildTypes\s*\{[\s\S]*?\brelease\s*\{)'
+
           if "signingConfig signingConfigs.release" not in content:
               content, count = re.subn(
                   pattern,
@@ -121,6 +142,7 @@ jobs:
                   content,
                   count=1
               )
+
               if count != 1:
                   raise SystemExit("Could not configure release signing")
 
