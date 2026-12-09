@@ -85,23 +85,15 @@ jobs:
 
           test -s android/app/ghosttab-release.p12
 
-          keytool -importkeystore \
-            -srckeystore android/app/ghosttab-release.p12 \
-            -srcstoretype PKCS12 \
-            -srcstorepass "$ANDROID_KEYSTORE_PASSWORD" \
-            -srcalias ghosttab \
-            -destkeystore android/app/ghosttab-release.jks \
-            -deststoretype JKS \
-            -deststorepass "$ANDROID_KEYSTORE_PASSWORD" \
-            -destkeypass "$ANDROID_KEYSTORE_PASSWORD" \
-            -destalias ghosttab \
-            -noprompt
-
-          keytool -list \
-            -keystore android/app/ghosttab-release.jks \
-            -storepass "$ANDROID_KEYSTORE_PASSWORD"
+          openssl pkcs12 -info \
+            -in android/app/ghosttab-release.p12 \
+            -noout \
+            -passin env:ANDROID_KEYSTORE_PASSWORD
 
       - name: Configure release signing
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           python - <<'PY'
           from pathlib import Path
@@ -113,8 +105,8 @@ jobs:
           signing = """
               signingConfigs {
                   release {
-                      storeFile file("ghosttab-release.jks")
-                      storeType "jks"
+                      storeFile file("ghosttab-release.p12")
+                      storeType "pkcs12"
                       storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
                       keyAlias System.getenv("ANDROID_KEY_ALIAS")
                       keyPassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
