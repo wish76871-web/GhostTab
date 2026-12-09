@@ -101,9 +101,11 @@
 
       const action = card.dataset.dashboard;
 
-      if (action === "links" ||
-          action === "favorites" ||
-          action === "categories") {
+      if (
+        action === "links" ||
+        action === "favorites" ||
+        action === "categories"
+      ) {
         api.page(action);
       }
 
@@ -131,13 +133,33 @@
 
     createDashboard();
 
+    /* Automatic dashboard statistics update */
+
+    const statsObserver = new MutationObserver(() => {
+      updateDashboard();
+    });
+
+    ["total", "favs", "cats"].forEach(id => {
+      const element = $(id);
+
+      if (element) {
+        statsObserver.observe(element, {
+          childList: true,
+          characterData: true,
+          subtree: true
+        });
+      }
+    });
+
     window.GhostTabDashboardUpdate = updateDashboard;
 
     updateDashboard();
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", start, { once: true });
+    document.addEventListener("DOMContentLoaded", start, {
+      once: true
+    });
   } else {
     start();
   }
